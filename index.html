@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Options Journal</title>
+<style>
+:root { --bg: #f4f5f7; --card: #fff; --tx: #14171c; --mut: #6b7280; --bd: #e3e6ea; --ac: #2563eb; --up: #0f9d58; --dn: #d93025; box-sizing: border-box; padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0e1013; --card: #171a20; --tx: #eceef1; --mut: #8b93a1; --bd: #262b33; --ac: #5b8cff; --up: #34c77b; --dn: #ff6b60; }
+}
+:root[data-theme="dark"] { --bg: #0e1013; --card: #171a20; --tx: #eceef1; --mut: #8b93a1; --bd: #262b33; --ac: #5b8cff; --up: #34c77b; --dn: #ff6b60; }
+html { scroll-padding-top: env(safe-area-inset-top,0px); }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--tx); font: 16px / 1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 560px; margin: 0px auto; padding: 16px 14px 90px; }
+h1 { font-size: 22px; margin: 4px 0px 12px; display: flex; justify-content: space-between; align-items: center; }
+.card { background: var(--card); border: 1px solid var(--bd); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.k { font-size: 12px; color: var(--mut); }
+.v { font-size: 18px; font-weight: 650; }
+.up { color: var(--up); }
+.dn { color: var(--dn); }
+.mut { color: var(--mut); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tabs { display: flex; gap: 6px; margin: 6px 0px 10px; }
+.tab { flex: 1 1 0%; padding: 8px; border-radius: 10px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-size: 14px; }
+.tab.on { background: var(--ac); color: rgb(255, 255, 255); border-color: var(--ac); }
+.item { cursor: pointer; }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--bd); color: var(--mut); }
+.call { color: var(--up); border-color: var(--up); }
+.put { color: var(--dn); border-color: var(--dn); }
+button { font: inherit; }
+.btn { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-weight: 600; }
+.btn.p { background: var(--ac); border-color: var(--ac); color: rgb(255, 255, 255); }
+.btn.d { color: var(--dn); }
+.fab { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom,0px)); width: 56px; height: 56px; border-radius: 50%; background: var(--ac); color: rgb(255, 255, 255); border: 0px; font-size: 30px; box-shadow: rgba(0, 0, 0, 0.3) 0px 4px 14px; }
+.ov { position: fixed; inset: 0px; background: rgba(0, 0, 0, 0.5); display: flex; align-items: flex-end; justify-content: center; z-index: 9; }
+.sheet { background: var(--bg); width: 100%; max-width: 560px; max-height: 92%; overflow: auto; border-radius: 18px 18px 0px 0px; padding: 16px 14px calc(20px + env(safe-area-inset-bottom,0px)); }
+label { display: block; font-size: 12px; color: var(--mut); margin: 10px 0px 3px; }
+input, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-size: 16px; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1 1 0%; }
+.back { background: none; border: 0px; color: var(--ac); font-size: 16px; padding: 4px 0px; margin-bottom: 6px; }
+.empty { text-align: center; color: var(--mut); padding: 40px 10px; }
+.vsw { display: flex; gap: 6px; margin: 0px 0px 10px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dow { font-size: 11px; color: var(--mut); text-align: center; }
+.day { min-height: 54px; border-radius: 8px; border: 1px solid var(--bd); background: var(--card); padding: 3px 4px; font-size: 10px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; cursor: pointer; }
+.day.gu { border-color: var(--up); background: color-mix(in srgb,var(--up) 22%,var(--card)); }
+.day.gd { border-color: var(--dn); background: color-mix(in srgb,var(--dn) 22%,var(--card)); }
+.day.sel { outline: 2px solid var(--ac); }
+.day b { font-size: 11px; text-align: right; }
+.day .top { display: flex; justify-content: space-between; align-items: center; }
+.moods { display: flex; gap: 6px; }
+.moods .tab { font-size: 20px; padding: 6px 0px; }
+.nd { color: var(--ac); font-style: normal; font-size: 7px; margin-left: 3px; vertical-align: middle; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 6px 11px; border-radius: 99px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-size: 13px; }
+.chip.on { background: var(--dn); border-color: var(--dn); color: rgb(255, 255, 255); }
+.wn { color: var(--dn); font-style: normal; font-weight: 800; font-size: 11px; margin-right: 3px; }
+.sec { font-weight: 700; margin: 18px 0px 6px; }
+.cnt { font-size: 9px; line-height: 1; border: 1px solid var(--mut); border-radius: 99px; padding: 1px 5px; color: var(--mut); }
+.bar { border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.bar .btn { padding: 6px 10px; font-size: 13px; }
+.bar.dev { background: #f59e0b; color: #111; }
+.bar.err { background: var(--dn); color: #fff; }
+.warn { border-color: var(--dn); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+</style>
+</head><body>
+<div id="bar"></div><div id="app"></div><div id="modal"></div>
+<script>
+// BUILD SWITCH. DEV=true uses its own storage key, so this copy can never read or overwrite the real journal ('optjournal.v1').
+// Set DEV=false only when promoting to production, after review.
+const DEV=true;
+const K=DEV?'optjournal.dev':'optjournal.v1';
+let S={trades:[]},cur=null,flt='all',view='trades',sel=null,loadErr='',saveErr='';const _n=new Date(),cm={y:_n.getFullYear(),m:_n.getMonth()};
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=n=>n>0?'up':n<0?'dn':'';
+const fd=d=>d?new Date(d+'T00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ID_RE=/^[A-Za-z0-9_-]{1,40}$/,DATE_RE=/^\d{4}-\d\d-\d\d$/;
+const r2=n=>Math.round(n*100)/100;
+// Checks and cleans a data object. strict=true (restore): refuse if any trade is bad. strict=false (load): keep going, repair structure.
+function normalize(o,strict){
+  const errs=[];
+  if(!o||typeof o!=='object'||!Array.isArray(o.trades))return{ok:false,errs:['No trades list found']};
+  const ids=new Set(),trades=[],warns=[];
+  o.trades.forEach((t,i)=>{
+    const L='Trade '+(i+1)+(t&&t.ticker?' ('+String(t.ticker).slice(0,10)+')':'')+': ';
+    if(!t||typeof t!=='object'){errs.push(L+'not a trade');return}
+    const n={...t};
+    n.ticker=String(t.ticker==null?'':t.ticker).trim().toUpperCase().slice(0,12);
+    n.type=String(t.type||'').toLowerCase();
+    n.strike=Number(t.strike);n.qty=Number(t.qty);n.entry=Number(t.entry);n.fees=Number(t.fees||0);
+    n.exp=String(t.exp||'');n.date=String(t.date||'');n.time=/^\d\d:\d\d$/.test(t.time||'')?t.time:'';
+    n.tags=Array.isArray(t.tags)?t.tags.map(x=>String(x)).filter(Boolean):[];
+    n.notes=String(t.notes==null?'':t.notes);n.plan=t.plan===1||t.plan===-1?t.plan:0;
+    if(!ID_RE.test(String(t.id||''))||ids.has(t.id))n.id=uid();ids.add(n.id);
+    // bad = would break the app or is unsafe -> blocks a restore. warn = odd but harmless data the old app allowed -> kept, reported.
+    const bad=[],warn=[];
+    if(!n.ticker)bad.push('ticker');if(n.type!=='call'&&n.type!=='put')bad.push('call/put');
+    if(!isFinite(n.strike))bad.push('strike');else if(!(n.strike>0))warn.push('strike not above 0');
+    if(!(Number.isInteger(n.qty)&&n.qty>0))bad.push('contracts');
+    if(!isFinite(n.entry))bad.push('entry price');else if(n.entry<0)warn.push('negative entry price');
+    if(!isFinite(n.fees))bad.push('fees');else if(n.fees<0)warn.push('negative fees');
+    if(!n.exp)bad.push('expiration');else if(!DATE_RE.test(n.exp))warn.push('odd expiration date');
+    if(n.date&&!DATE_RE.test(n.date))warn.push('odd buy date');
+    if(t.sells!=null&&!Array.isArray(t.sells))bad.push('sales list');
+    const sells=[];
+    (Array.isArray(t.sells)?t.sells:[]).forEach((x,j)=>{
+      const m={id:ID_RE.test(String(x&&x.id||''))?x.id:uid(),qty:Number(x&&x.qty),price:Number(x&&x.price),date:String(x&&x.date||''),fees:Number(x&&x.fees||0)};
+      if(!(Number.isInteger(m.qty)&&m.qty>0)||!isFinite(m.price)||!isFinite(m.fees)){bad.push('sale '+(j+1));return}
+      if(!DATE_RE.test(m.date))warn.push('sale '+(j+1)+' has no valid date');
+      if(m.price<0||m.fees<0)warn.push('sale '+(j+1)+' has a negative amount');
+      sells.push(m);
+    });
+    n.sells=sells;
+    if(sells.reduce((a,x)=>a+x.qty,0)>n.qty)warn.push('more contracts sold than bought');
+    if(warn.length)warns.push(L+warn.join(', '));
+    if(bad.length){errs.push(L+'bad '+bad.join(', '));if(strict)return}
+    trades.push(n);
+  });
+  if(strict&&errs.length)return{ok:false,errs};
+  const out={...o,trades};
+  out.notes=o.notes&&typeof o.notes==='object'&&!Array.isArray(o.notes)?o.notes:{};
+  out.customTags=Array.isArray(o.customTags)?o.customTags.map(String):[];
+  out.rules=o.rules&&typeof o.rules==='object'?o.rules:{};
+  return{ok:true,data:out,errs,warns};
+}
+// Load: never overwrite data we could not read.
+(function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(K)}catch(e){loadErr='This browser is blocking storage, so nothing can be saved here.';return}
+  if(raw==null)return;
+  let o=null;try{o=JSON.parse(raw)}catch(e){}
+  const r=normalize(o,false);
+  if(!r.ok){loadErr='Your saved data could not be read. It has NOT been changed or deleted. Restore a backup to continue.';return}
+  S=r.data;
+  if(r.errs.length)console.warn('Data issues found on load:',r.errs);
+})();
+function save(){
+  if(loadErr){saveErr='Not saved: restore a backup first (see Import).';showBar();return false}
+  try{localStorage.setItem(K,JSON.stringify(S));if(saveErr){saveErr='';showBar()}return true}
+  catch(e){saveErr='Your last change could NOT be saved (storage full or blocked). Download a backup now.';showBar();return false}
+}
+function showBar(){
+  const b=document.getElementById('bar');if(!b)return;const m=[];
+  if(DEV)m.push('<div class="bar dev"><span><b>TEST COPY</b> \u2014 separate from your real journal</span><button class="btn" onclick="loadSample()">Load test trades</button></div>');
+  if(loadErr)m.push('<div class="bar err"><span>'+esc(loadErr)+'</span></div>');
+  if(saveErr)m.push('<div class="bar err"><span>'+esc(saveErr)+'</span><button class="btn" onclick="downloadBackup()">Download backup</button></div>');
+  b.innerHTML=m.join('');
+}
+const pastExp=(t,c)=>!c.closed&&!!t.exp&&t.exp<today();
+function calc(t){
+  const sold=t.sells.reduce((a,s)=>a+s.qty,0),rem=t.qty-sold;
+  const cost=t.entry*100*sold+(t.fees||0)*(sold/t.qty);
+  const proc=t.sells.reduce((a,s)=>a+s.price*s.qty*100-(s.fees||0),0);
+  const pnl=sold?r2(proc-cost):0;
+  return{sold,rem,pnl,closed:rem<=0,pct:cost?pnl/cost*100:0,invested:t.entry*100*t.qty+(t.fees||0),proc};
+}
+function sellPnl(t,s){return r2(s.price*s.qty*100-(s.fees||0)-t.entry*100*s.qty-(t.fees||0)*(s.qty/t.qty))}
+const pad=n=>String(n).padStart(2,'0');
+const cmp=n=>(n<0?'-':'+')+'$'+(Math.abs(n)>=1000?(Math.abs(n)/1000).toFixed(1)+'k':Math.round(Math.abs(n)));
+const DTAGS=['FOMO','Revenge','Oversized','Chased','Early exit','Held too long'];
+const allTags=()=>{const base=DTAGS.concat(S.customTags||[]);S.trades.forEach(t=>(t.tags||[]).forEach(x=>{if(!base.includes(x))base.push(x)}));return base};
+let fplan=0;
+const planBtns=()=>`<button class="tab ${fplan===1?'on':''}" onclick="setPlan(1)">✅ Followed</button><button class="tab ${fplan===-1?'on':''}" onclick="setPlan(-1)">❌ Broke it</button>`;
+function setPlan(v){fplan=fplan===v?0:v;$('#planbox').innerHTML=planBtns()}
+function setTradePlan(id,v){const t=S.trades.find(x=>x.id===id);t.plan=t.plan===v?0:v;save();render()}
+let ftags=[];
+const sess=t=>{if(!t.time)return 'na';return parseInt(t.time.split(':')[0])<12?'am':'pm'};
+const stat=a=>{const n=a.length,w=a.filter(x=>x.c.pnl>0).length;return{n,w,p:a.reduce((q,x)=>q+x.c.pnl,0),wr:n?w/n*100:0,pc:n?a.reduce((q,x)=>q+x.c.pct,0)/n:0}};
+const RULES=()=>S.rules||{};
+function dayInfo(){
+  const pnl={},cnt={};
+  S.trades.forEach(t=>{if(t.date)cnt[t.date]=(cnt[t.date]||0)+1;t.sells.forEach(x=>{pnl[x.date]=(pnl[x.date]||0)+sellPnl(t,x)})});
+  return{pnl,cnt};
+}
+function ruleBreak(k,di){const r=RULES(),o=[],p=di.pnl[k]||0,c=di.cnt[k]||0;if(r.maxLoss>0&&p<-r.maxLoss)o.push('loss');if(r.maxTrades>0&&c>r.maxTrades)o.push('trades');return o}
+function vsw(){return `<div class="vsw">${[['trades','Trades'],['cal','Calendar'],['stats','Stats']].map(([v,l])=>`<button class="tab ${view===v?'on':''}" onclick="view='${v}';render()">${l}</button>`).join('')}</div>`}
+function calView(){
+  const map={};
+  S.trades.forEach(t=>t.sells.forEach(s=>{const e=map[s.date]=map[s.date]||{pnl:0,items:[]};const p=sellPnl(t,s);e.pnl+=p;e.items.push({t,s,p})}));
+  const cnt={};S.trades.forEach(t=>{if(t.date)cnt[t.date]=(cnt[t.date]||0)+1});
+  const {y,m}=cm,first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),pre=y+'-'+pad(m+1)+'-';
+  let mt=0,wd=0,ld=0,mtr=0,rbm=0,cells='';const di=dayInfo();
+  for(let i=0;i<first;i++)cells+='<div></div>';
+  for(let d=1;d<=dim;d++){const k=pre+pad(d),e=map[k],c=cnt[k]||0,rb=ruleBreak(k,di).length;mtr+=c;if(rb)rbm++;if(e){mt+=e.pnl;if(e.pnl>0)wd++;else if(e.pnl<0)ld++}
+    cells+=`<div class="day ${e?(e.pnl>0?'gu':e.pnl<0?'gd':''):''} ${sel===k?'sel':''}" onclick="sel=sel==='${k}'?null:'${k}';render()"><div class="top"><span class="mut">${d}${hn(k)?'<i class="nd">●</i>':''}</span><span>${rb?'<i class="wn">!</i>':''}${c?`<span class="cnt">${c}</span>`:''}</span></div>${e?`<b class="${cls(e.pnl)}">${cmp(e.pnl)}</b>`:''}</div>`}
+  const e=sel&&map[sel];
+  return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
+  <div class="row" style="margin-bottom:8px"><button class="btn" onclick="mv(-1)">‹</button><b>${new Date(y,m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn" onclick="mv(1)">›</button></div>
+  <div class="card row"><div><div class="k">Month P&L · ${mtr} trade${mtr===1?'':'s'}</div><div class="v ${cls(mt)}">${money(mt)}</div></div><div style="text-align:right"><div class="k">Green / red days</div><div class="v"><span class="up">${wd}</span> / <span class="dn">${ld}</span></div>${(RULES().maxLoss||RULES().maxTrades)?`<div class="k dn">${rbm} rule-break day${rbm===1?'':'s'}</div>`:''}</div></div>
+  <div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
+  ${sel?`<div class="row" style="margin:14px 0 6px"><b>${fd(sel)}</b><b class="${cls(e?e.pnl:0)}">${e?money(e.pnl):'No sales'}</b></div>`+(e?e.items.map(({t,s,p})=>`<div class="card item" onclick="cur='${t.id}';render();scrollTo(0,0)"><div class="row"><b>${title(t)}</b><b class="${cls(p)}">${money(p)}</b></div><div class="mut" style="font-size:13px">Sold ${s.qty}x @ $${s.price} · bought @ $${t.entry}</div></div>`).join(''):''):'<div class="mut" style="margin-top:10px;font-size:13px;text-align:center">Tap a day to see its trades and add notes. P&L is counted on the day contracts were sold. The small number is trades opened that day (one per buy). A red ! means a rule was broken. Days that net exactly $0 are not counted as green or red.</div>'}
+  ${sel?ruleBox(sel,di):''}
+  ${sel?noteBox(sel):''}
+  <button class="fab" onclick="tradeForm()">+</button>`;
+}
+const MOODS=['😫','😕','😐','🙂','🔥'];
+const emptyN=n=>!(n.mood||n.plan||n.review||n.followed);
+function hn(k){const n=(S.notes||{})[k];return !!(n&&!emptyN(n))}
+function noteBox(k){
+  const n=(S.notes||{})[k]||{};
+  return `<div class="card" style="margin-top:14px"><b>Daily journal</b>
+  <label>Mood</label><div class="moods">${MOODS.map((m,i)=>`<button class="tab ${n.mood===i+1?'on':''}" onclick="setMood('${k}',${i+1})">${m}</button>`).join('')}</div>
+  <label>Plan</label><textarea rows="3" oninput="saveNote('${k}','plan',this.value)" placeholder="What's the plan for today?">${esc(n.plan)}</textarea>
+  <label>Did you follow your plan?</label><div class="seg"><button class="tab ${n.followed===1?'on':''}" onclick="setFollow('${k}',1)">✅ Followed it</button><button class="tab ${n.followed===-1?'on':''}" onclick="setFollow('${k}',-1)">❌ Broke it</button></div>
+  <label>Trade review</label><textarea rows="4" oninput="saveNote('${k}','review',this.value)" placeholder="What went well? What would you change?">${esc(n.review)}</textarea></div>`;
+}
+function saveNote(k,f,v){S.notes=S.notes||{};const n=S.notes[k]=S.notes[k]||{};n[f]=v;if(emptyN(n))delete S.notes[k];save()}
+function setMood(k,v){S.notes=S.notes||{};const n=S.notes[k]=S.notes[k]||{};n.mood=n.mood===v?0:v;if(emptyN(n))delete S.notes[k];save();render()}
+function setFollow(k,v){S.notes=S.notes||{};const n=S.notes[k]=S.notes[k]||{};n.followed=n.followed===v?0:v;if(emptyN(n))delete S.notes[k];save();render()}
+function ruleBox(k,di){
+  const r=RULES();if(!r.maxLoss&&!r.maxTrades&&!r.goal)return '';
+  const p=di.pnl[k]||0,c=di.cnt[k]||0,L=[];
+  if(r.maxTrades)L.push(`<div class="row"><span>Trades opened</span><b class="${c>r.maxTrades?'dn':'up'}">${c} / ${r.maxTrades}</b></div>`);
+  if(r.maxLoss)L.push(`<div class="row"><span>Loss limit</span><b class="${p<-r.maxLoss?'dn':'up'}">${money(p)} (limit -${money(r.maxLoss)})</b></div>`);
+  if(r.goal)L.push(`<div class="row"><span>Profit goal</span><b class="${p>=r.goal?'up':''}">${money(p)} / ${money(r.goal)}</b></div>`);
+  return `<div class="card" style="margin-top:14px"><b>Rules check</b><div style="display:grid;gap:6px;margin-top:8px">${L.join('')}</div></div>`;
+}
+function rulesForm(){
+  const r=RULES();
+  sheet(`<h1>Rules & goals</h1><div class="mut" style="font-size:13px">Leave a box empty to turn that rule off. Days that break a rule get a red ! on the calendar.</div>
+  <label>Max loss per day ($)</label><input id="r_ml" type="number" inputmode="decimal" value="${r.maxLoss||''}">
+  <label>Max trades per day (number of buys)</label><input id="r_mt" type="number" inputmode="numeric" value="${r.maxTrades||''}">
+  <label>Daily profit goal ($)</label><input id="r_g" type="number" inputmode="decimal" value="${r.goal||''}">
+  <div class="acts"><button class="btn p" onclick="saveRules()">Save</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function saveRules(){const g=i=>{const v=parseFloat($(i).value);return v>0?v:null};S.rules={maxLoss:g('#r_ml'),maxTrades:g('#r_mt'),goal:g('#r_g')};save();closeSheet();render()}
+function tagChips(){return allTags().map((x,i)=>`<button class="chip ${ftags.includes(x)?'on':''}" onclick="togTag(${i})">${esc(x)}</button>`).join('')+`<button class="chip" style="border-style:dashed" onclick="newTag()">＋ New</button>`}
+function togTag(i){const x=allTags()[i],j=ftags.indexOf(x);j<0?ftags.push(x):ftags.splice(j,1);$('#tagbox').innerHTML=tagChips()}
+function newTag(){const n=(prompt('New tag name')||'').trim();if(!n)return;S.customTags=S.customTags||[];if(!allTags().includes(n)){S.customTags.push(n);save()}if(!ftags.includes(n))ftags.push(n);$('#tagbox').innerHTML=tagChips()}
+function statsView(){
+  const cl=S.trades.map(t=>({t,c:calc(t)})).filter(x=>x.c.closed);
+  const di=dayInfo(),r=RULES(),noteOf=k=>(S.notes||{})[k]||{};
+  const card=(label,a,sub)=>{const q=stat(a);return `<div class="card"><div class="row"><b>${label}</b><b class="${cls(q.p)}">${a.length?money(q.p):'–'}</b></div><div class="row mut" style="font-size:13px;margin-top:4px"><span>${q.n} trade${q.n===1?'':'s'}${a.length?' · '+Math.round(q.wr)+'% win':''}</span><span>${a.length?(q.pc>0?'+':'')+q.pc.toFixed(1)+'% avg':(sub||'')}</span></div></div>`};
+  const am=cl.filter(x=>sess(x.t)==='am'),pm=cl.filter(x=>sess(x.t)==='pm'),na=cl.filter(x=>sess(x.t)==='na');
+  const tg=allTags().map(x=>({x,a:cl.filter(y=>(y.t.tags||[]).includes(x))})).filter(o=>o.a.length).sort((u,w)=>stat(u.a).p-stat(w.a).p);
+  const clean=cl.filter(x=>!(x.t.tags||[]).length);
+  const days=[...new Set([...Object.keys(di.pnl),...Object.keys(di.cnt)])];
+  const gd=f=>{const a=days.filter(f),p=a.reduce((q,k)=>q+(di.pnl[k]||0),0);return{n:a.length,p,avg:a.length?p/a.length:0}};
+  const dcard=(label,g)=>`<div class="card"><div class="row"><b>${label}</b><b class="${cls(g.p)}">${g.n?money(g.p):'–'}</b></div><div class="row mut" style="font-size:13px;margin-top:4px"><span>${g.n} day${g.n===1?'':'s'}</span><span>${g.n?money(g.avg)+' avg/day':''}</span></div></div>`;
+  const hasR=r.maxLoss||r.maxTrades,anyF=Object.values(S.notes||{}).some(n=>n.followed);
+  const rtxt=(r.maxLoss||r.maxTrades||r.goal)?[r.maxLoss?'Max loss/day '+money(r.maxLoss):'',r.maxTrades?'Max trades/day '+r.maxTrades:'',r.goal?'Goal '+money(r.goal):''].filter(Boolean).join(' · '):'Not set yet. Tap Edit to add a loss limit, trade limit or daily goal.';
+  const pFol=cl.filter(x=>x.t.plan===1),pBro=cl.filter(x=>x.t.plan===-1),pNo=cl.filter(x=>!x.t.plan);
+  const planSec=(pFol.length||pBro.length)?`<div class="sec">Following your plan <span class="mut" style="font-weight:400;font-size:12px">(per trade)</span></div>${card('✅ Followed plan',pFol)}${card('❌ Broke plan',pBro)}${pNo.length?card('Not marked',pNo,'open a trade to mark it'):''}`:`<div class="sec">Following your plan</div><div class="mut" style="font-size:13px">Open a trade and tap Followed plan or Broke plan to see how it affects your results.</div>`;
+  let disc='';
+  if(hasR){disc+=dcard('Days within your rules',gd(k=>!ruleBreak(k,di).length))+dcard('Days you broke a rule',gd(k=>ruleBreak(k,di).length>0))}
+  if(r.goal)disc+=dcard('Days you hit your goal',gd(k=>(di.pnl[k]||0)>=r.goal));
+  if(anyF)disc+=dcard('Days you followed your plan',gd(k=>noteOf(k).followed===1))+dcard('Days you broke your plan',gd(k=>noteOf(k).followed===-1));
+  return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
+  <div class="card"><div class="row"><b>Rules & goals</b><button class="btn" onclick="rulesForm()">Edit</button></div><div class="mut" style="font-size:13px;margin-top:6px">${rtxt}</div></div>
+  <div class="sec">Time of day <span class="mut" style="font-weight:400;font-size:12px">(closed trades, by entry time ET)</span></div>
+  ${card('☀️ Before 12 PM',am)}${card('🌙 12 PM or later',pm)}${na.length?card('No entry time logged',na,'add a time'):''}
+  ${na.length?`<div class="mut" style="font-size:12px;margin-top:6px">${na.length} closed trade${na.length===1?' has':'s have'} no entry time. Edit a trade to add one, or paste TIME lines in Import.</div>`:''}
+  ${planSec}
+  <div class="sec">Mistake tags <span class="mut" style="font-weight:400;font-size:12px">(worst first)</span></div>
+  ${tg.length?tg.map(o=>card(esc(o.x),o.a)).join('')+card('Clean trades (no tags)',clean):'<div class="mut" style="font-size:13px">No tags yet. Open a trade, tap Edit trade and pick tags like FOMO or Revenge.</div>'}
+  <div class="sec">Discipline</div>
+  ${disc||'<div class="mut" style="font-size:13px">Set rules above and mark days Followed or Broke it in the calendar journal to see how discipline affects your results.</div>'}`;
+}
+function mv(d){cm.m+=d;if(cm.m<0){cm.m=11;cm.y--}if(cm.m>11){cm.m=0;cm.y++}sel=null;render()}
+function title(t){const ty=t.type==='put'?'put':'call';return `${esc(t.ticker)} $${esc(t.strike)} <span class="pill ${ty}">${ty.toUpperCase()}</span>`}
+function render(){
+  const t=S.trades.find(x=>x.id===cur);
+  $('#app').innerHTML=t?detail(t):home();
+}
+function home(){
+  const all=S.trades.map(t=>({t,c:calc(t)}));
+  const closed=all.filter(x=>x.c.closed),open=all.filter(x=>!x.c.closed);
+  const total=all.reduce((a,x)=>a+x.c.pnl,0);
+  const wins=closed.filter(x=>x.c.pnl>0),loss=closed.filter(x=>x.c.pnl<0),even=closed.filter(x=>x.c.pnl===0);
+  const late=all.filter(x=>pastExp(x.t,x.c));
+  const bdays=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
+  const wr=closed.length?Math.round(wins.length/closed.length*100)+'%':'–';
+  const avg=a=>a.length?a.reduce((s,x)=>s+x.c.pnl,0)/a.length:0;
+  let list=all.filter(x=>flt==='all'||(flt==='open'?!x.c.closed:x.c.closed)).sort((a,b)=>(b.t.date||'').localeCompare(a.t.date||''));
+  if(view==='cal')return calView();if(view==='stats')return statsView();
+  const ap=a=>a.length?a.reduce((q,x)=>q+x.c.pct,0)/a.length:null,pf=n=>n==null?'–':(n>0?'+':'')+n.toFixed(1)+'%';
+  return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
+  <div class="grid">
+   <div class="card"><div class="k">Realized P&L</div><div class="v ${cls(total)}">${money(total)}</div></div>
+   <div class="card"><div class="k">Win rate (${closed.length} closed${even.length?', '+even.length+' even':''})</div><div class="v">${wr}</div></div>
+   <div class="card"><div class="k">Avg win</div><div class="v up">${wins.length?money(avg(wins)):'–'}</div></div>
+   <div class="card"><div class="k">Avg loss</div><div class="v dn">${loss.length?money(avg(loss)):'–'}</div></div>
+   <div class="card"><div class="k">Avg % per trade</div><div class="v ${cls(ap(closed))}">${pf(ap(closed))}</div></div>
+   <div class="card"><div class="k">Avg win % / loss %</div><div class="v"><span class="up">${pf(ap(wins))}</span> / <span class="dn">${pf(ap(loss))}</span></div></div>
+  </div>
+  ${late.length?`<div class="card warn"><div class="row"><span class="dn"><b>\u26a0 ${late.length} open trade${late.length===1?' is':'s are'} past expiration</b></span><button class="btn" onclick="flt='open';render()">Show</button></div><div class="mut" style="font-size:13px;margin-top:4px">They are left out of your win rate until you log a sale or mark them expired.</div></div>`:''}
+  ${S.trades.length&&(bdays===null||bdays>=7)?`<div class="card"><div class="row"><span><b>Back up your journal</b><br><span class="mut" style="font-size:13px">${bdays===null?'No backup recorded yet.':'Last backup '+bdays+' days ago.'} Your trades live only on this device.</span></span><button class="btn p" onclick="downloadBackup()">Back up</button></div></div>`:''}
+  <div class="tabs">${['all','open','closed'].map(f=>`<button class="tab ${flt===f?'on':''}" onclick="flt='${f}';render()">${f[0].toUpperCase()+f.slice(1)}${f==='open'?' ('+open.length+')':''}</button>`).join('')}</div>
+  ${list.length?list.map(({t,c})=>`<div class="card item" onclick="cur='${t.id}';render();scrollTo(0,0)">
+   <div class="row"><b>${title(t)}</b><span class="${cls(c.pnl)}" style="white-space:nowrap"><b>${c.sold?money(c.pnl):'Open'}</b>${c.sold?` <span style="font-size:13px">${c.pct>0?'+':''}${c.pct.toFixed(1)}%</span>`:''}</span></div>
+   <div class="row mut" style="font-size:13px;margin-top:4px"><span>Exp ${fd(t.exp)} · ${t.qty}x @ $${t.entry}</span><span${pastExp(t,c)?' class="dn"':''}>${c.closed?'Closed':(pastExp(t,c)?'\u26a0 past exp \u00b7 ':'')+c.rem+' of '+t.qty+' left'}</span></div>${((t.tags&&t.tags.length)||t.plan)?`<div class="mut" style="margin-top:4px;font-size:12px">${t.plan===1?'✅ ':t.plan===-1?'❌ ':''}${(t.tags||[]).map(esc).join(' · ')}</div>`:''}</div>`).join(''):`<div class="empty">No trades yet.<br>Tap + to log your first one.</div>`}
+  <button class="fab" onclick="tradeForm()">+</button>`;
+}
+function detail(t){
+  const c=calc(t);
+  return `<button class="back" onclick="cur=null;render()">‹ All trades</button>
+  <h1>${title(t)}</h1>
+  <div class="mut" style="margin:-6px 0 10px">Exp ${fd(t.exp)} · Bought ${fd(t.date)}${t.time?' '+t.time+' ET':''}</div>
+  ${(t.tags&&t.tags.length)?`<div class="chips" style="margin:-2px 0 10px">${t.tags.map(x=>`<span class="chip on" style="cursor:default">${esc(x)}</span>`).join('')}</div>`:''}
+  <div class="seg" style="margin-bottom:10px"><button class="tab ${t.plan===1?'on':''}" onclick="setTradePlan('${t.id}',1)">✅ Followed plan</button><button class="tab ${t.plan===-1?'on':''}" onclick="setTradePlan('${t.id}',-1)">❌ Broke plan</button></div>
+  <div class="grid">
+   <div class="card"><div class="k">Realized P&L</div><div class="v ${cls(c.pnl)}">${c.sold?money(c.pnl):'–'}</div>${c.sold?`<div class="k ${cls(c.pnl)}">${c.pct.toFixed(1)}%</div>`:''}</div>
+   <div class="card"><div class="k">Status</div><div class="v">${c.closed?'Closed':c.rem+' left'}</div><div class="k">${c.sold} of ${t.qty} sold</div></div>
+   <div class="card"><div class="k">Entry / contract</div><div class="v">$${t.entry}</div><div class="k">Total ${money(c.invested)}</div></div>
+   <div class="card"><div class="k">Avg exit</div><div class="v">${c.sold?'$'+(t.sells.reduce((a,s)=>a+s.price*s.qty,0)/c.sold).toFixed(2):'–'}</div><div class="k">Proceeds ${money(c.proc)}</div></div>
+  </div>
+  ${t.notes?`<div class="card"><div class="k">Notes</div>${esc(t.notes)}</div>`:''}
+  ${pastExp(t,c)?`<div class="card warn dn" style="font-size:14px">\u26a0 This trade expired on ${fd(t.exp)} with ${c.rem} contract${c.rem===1?'':'s'} still open. Log the sale or tap Expired worthless.</div>`:''}
+  <div class="row" style="margin:14px 0 6px"><b>Sales</b> <span class="mut" style="font-size:12px">P&L after all fees</span>${c.rem>0?`<button class="btn p" onclick="sellForm('${t.id}')">+ Log sale</button>`:''}</div>
+  ${t.sells.length?t.sells.map(s=>`<div class="card"><div class="row"><span>${s.qty}x @ $${esc(s.price)}${s.price===0?' (expired)':''}</span>${(p=>`<b class="${cls(p)}">${money(p)}</b>`)(sellPnl(t,s))}</div>
+   <div class="row mut" style="font-size:13px"><span>${fd(s.date)}${s.fees?' · fees '+money(s.fees):''}</span><span><a href="#" onclick="sellForm('${t.id}','${s.id}');return false">Edit</a></span></div></div>`).join(''):'<div class="mut">No sales logged yet.</div>'}
+  <div class="acts">
+   ${c.rem>0?`<button class="btn" onclick="expire('${t.id}')">Expired worthless</button>`:''}
+   <button class="btn" onclick="tradeForm('${t.id}')">Edit trade</button>
+   <button class="btn d" onclick="delTrade('${t.id}')">Delete</button></div>`;
+}
+function sheet(h){$('#modal').innerHTML=`<div class="ov" onclick="if(event.target===this)closeSheet()"><div class="sheet">${h}</div></div>`}
+function closeSheet(){$('#modal').innerHTML=''}
+let tp='call';
+function tradeForm(id){
+  const t=S.trades.find(x=>x.id===id)||{};tp=t.type||'call';ftags=(t.tags||[]).slice();fplan=t.plan||0;
+  sheet(`<h1>${id?'Edit trade':'New trade'}</h1>
+  <label>Ticker</label><input id="f_tk" value="${esc(t.ticker)}" autocapitalize="characters" placeholder="AAPL">
+  <label>Type</label><div class="seg"><button id="b_call" class="tab ${tp==='call'?'on':''}" onclick="setT('call')">Call</button><button id="b_put" class="tab ${tp==='put'?'on':''}" onclick="setT('put')">Put</button></div>
+  <div class="grid"><div><label>Strike</label><input id="f_st" type="number" step="any" inputmode="decimal" value="${t.strike??''}"></div>
+  <div><label>Expiration</label><input id="f_ex" type="date" value="${t.exp||''}"></div>
+  <div><label>Contracts bought</label><input id="f_q" type="number" inputmode="numeric" value="${t.qty??''}"></div>
+  <div><label>Cost per contract ($)</label><input id="f_en" type="number" step="any" inputmode="decimal" value="${t.entry??''}" placeholder="2.35"></div>
+  <div><label>Buy date</label><input id="f_d" type="date" value="${t.date||today()}"></div>
+  <div><label>Total entry fees ($)</label><input id="f_fe" type="number" step="any" inputmode="decimal" value="${t.fees||''}"></div>
+  <div><label>Entry time (ET)</label><input id="f_tm" type="time" value="${t.time||''}"></div></div>
+  <label>Tags (mistakes)</label><div id="tagbox" class="chips">${tagChips()}</div>
+  <label>Did you follow your plan on this trade?</label><div class="seg" id="planbox">${planBtns()}</div>
+  <label>Notes / thesis</label><textarea id="f_n" rows="3">${esc(t.notes)}</textarea>
+  <div class="acts"><button class="btn p" onclick="saveTrade('${id||''}')">Save</button><button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function setT(x){tp=x;$('#b_call').classList.toggle('on',x==='call');$('#b_put').classList.toggle('on',x==='put')}
+function saveTrade(id){
+  const v=i=>$(i).value,n=i=>parseFloat(v(i));
+  const d={ticker:v('#f_tk').trim().toUpperCase(),type:tp,strike:n('#f_st'),exp:v('#f_ex'),qty:Number(v('#f_q')),entry:n('#f_en'),date:v('#f_d'),fees:n('#f_fe')||0,time:v('#f_tm'),tags:ftags.slice(),plan:fplan,notes:v('#f_n').trim()};
+  if(!d.ticker||!(d.strike>0)||!DATE_RE.test(d.exp)||!(Number.isInteger(d.qty)&&d.qty>0)||!(d.entry>=0))return alert('Please fill ticker, strike (above 0), expiration, a whole number of contracts and cost (0 or more).');
+  if(!(d.fees>=0))return alert('Fees can\'t be negative.');
+  if(!DATE_RE.test(d.date))return alert('Please enter the buy date.');
+  if(d.date>d.exp)return alert('The buy date is after the expiration date. Please check both dates.');
+  if(id){const t=S.trades.find(x=>x.id===id);const sold=t.sells.reduce((a,s)=>a+s.qty,0);if(d.qty<sold)return alert('Contracts bought can\'t be less than already sold ('+sold+').');
+    const out=t.sells.find(s=>s.date<d.date||s.date>d.exp);if(out)return alert('A logged sale on '+fd(out.date)+' would fall outside the new buy date / expiration. Edit that sale first.');
+    Object.assign(t,d)}
+  else{const t={id:uid(),sells:[],...d};S.trades.push(t);}
+  save();closeSheet();render();
+}
+function sellForm(id,sid){
+  const t=S.trades.find(x=>x.id===id),c=calc(t),s=t.sells.find(x=>x.id===sid)||{};
+  const max=c.rem+(s.qty||0);
+  sheet(`<h1>${sid?'Edit sale':'Log sale'}</h1><div class="mut">${esc(t.ticker)} $${t.strike} ${t.type} · ${max} contract${max===1?'':'s'} available</div>
+  <div class="grid"><div><label>Contracts sold</label><input id="s_q" type="number" inputmode="numeric" value="${s.qty??max}"></div>
+  <div><label>Sell price per contract ($)</label><input id="s_p" type="number" step="any" inputmode="decimal" value="${s.price??''}"></div>
+  <div><label>Sell date</label><input id="s_d" type="date" value="${s.date||today()}"></div>
+  <div><label>Fees ($)</label><input id="s_f" type="number" step="any" inputmode="decimal" value="${s.fees||''}"></div></div>
+  <div class="acts"><button class="btn p" onclick="saveSell('${id}','${sid||''}',${max})">Save</button>
+  ${sid?`<button class="btn d" onclick="delSell('${id}','${sid}')">Delete</button>`:''}<button class="btn" onclick="closeSheet()">Cancel</button></div>`);
+}
+function saveSell(id,sid,max){
+  const t=S.trades.find(x=>x.id===id);
+  const d={qty:Number($('#s_q').value),price:parseFloat($('#s_p').value),date:$('#s_d').value,fees:parseFloat($('#s_f').value)||0};
+  if(!(Number.isInteger(d.qty)&&d.qty>0)||!(d.price>=0))return alert('Enter a whole number of contracts and a sell price of 0 or more.');
+  if(!(d.fees>=0))return alert('Fees can\'t be negative.');
+  if(!DATE_RE.test(d.date))return alert('Please enter the sell date.');
+  if(t.date&&d.date<t.date)return alert('The sell date is before the buy date ('+fd(t.date)+').');
+  if(t.exp&&d.date>t.exp)return alert('The sell date is after expiration ('+fd(t.exp)+'). If it expired, use Expired worthless.');
+  if(d.qty>max)return alert('You only have '+max+' contract(s) left to sell.');
+  if(sid)Object.assign(t.sells.find(x=>x.id===sid),d);else t.sells.push({id:uid(),...d});
+  save();closeSheet();render();
+}
+function delSell(id,sid){const t=S.trades.find(x=>x.id===id);t.sells=t.sells.filter(x=>x.id!==sid);save();closeSheet();render()}
+function expire(id){
+  const t=S.trades.find(x=>x.id===id),c=calc(t);
+  const d=t.exp&&t.exp<today()?t.exp:today();
+  if(confirm('Mark remaining '+c.rem+' contract(s) as expired worthless ($0) on '+fd(d)+'?')){t.sells.push({id:uid(),qty:c.rem,price:0,date:d,fees:0});save();render()}
+}
+function delTrade(id){if(confirm('Delete this trade and all its sales?')){S.trades=S.trades.filter(x=>x.id!==id);cur=null;save();render()}}
+function exportCSV(){
+  const q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';
+  const rows=[['Ticker','Type','Strike','Expiration','Buy date','Contracts','Entry/contract','Entry fees','Sell date','Sold qty','Sell price','Sell fees','Notes']];
+  S.trades.forEach(t=>{const base=[t.ticker,t.type,t.strike,t.exp,t.date,t.qty,t.entry,t.fees||0];
+    if(!t.sells.length)rows.push([...base,'','','','',t.notes]);
+    t.sells.forEach(s=>rows.push([...base,s.date,s.qty,s.price,s.fees||0,t.notes]))});
+  const csv=rows.map(r=>r.map(q).join(',')).join('\n');
+  sheet(`<h1>Export CSV</h1><div class="mut">Copy this and paste into Notes, Numbers or Excel. Do this regularly as a backup.</div>
+  <textarea id="csv" rows="10" readonly style="margin-top:10px;font-size:12px">${esc(csv)}</textarea>
+  <div class="acts"><button class="btn p" onclick="const e=$('#csv');e.select();try{navigator.clipboard.writeText(e.value)}catch(x){document.execCommand('copy')};this.textContent='Copied'">Copy</button><button class="btn" onclick="closeSheet()">Close</button></div>`);
+}
+function dataSheet(){
+  sheet(`<h1>Import & backup</h1>
+  <label>Paste trade lines from Claude (one per line)</label>
+  <textarea id="imp" rows="5" style="font-size:13px" placeholder="BUY, NVDA, 237.5, CALL, 2026-10-05, 15, 0.84, 0.60, 2026-10-05"></textarea>
+  <div class="mut" style="font-size:12px;margin-top:4px">Order: action, ticker, strike, call/put, expiration, contracts, price, fees, date, time (optional, ET like 09:54). Sells attach to the matching open trade. A TIME line adds an entry time to a buy you already imported.</div>
+  <div class="acts"><button class="btn p" onclick="doImport()">Import</button></div><div id="imr" style="margin-top:8px"></div>
+  <hr style="border:0;border-top:1px solid var(--bd);margin:18px 0">
+  <b>Backup</b><div class="mut" style="font-size:12px">Save a backup file (to Files, iCloud Drive or email it to yourself), or copy it as text.${S.lastBackup?' Last backup: '+new Date(S.lastBackup).toLocaleDateString()+'.':''}</div>
+  <div class="acts"><button class="btn p" onclick="downloadBackup()">Download backup file</button><button class="btn" onclick="copyBackup(this)">Copy backup</button></div><div id="cpy"></div>
+  <label style="margin-top:16px">Restore (paste a backup here; replaces current data)</label>
+  <textarea id="rst" rows="3" style="font-size:12px"></textarea>
+  <div class="acts"><button class="btn d" onclick="doRestore()">Restore</button>${hasUndo()?'<button class="btn" onclick="undoRestore()">Undo last restore</button>':''}<button class="btn" onclick="closeSheet()">Close</button></div>`);
+}
+function doImport(){
+  const lines=$('#imp').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const dre=/^\d{4}-\d\d-\d\d$/;let a=0,b=0,dup=0,tm=0;const err=[];
+  lines.forEach((l,i)=>{
+    const f=l.split(/[,|]/).map(x=>x.trim());
+    if(f.length<9)return err.push('Line '+(i+1)+': needs at least 9 fields');
+    const act=f[0].toLowerCase(),d={ticker:f[1].toUpperCase(),strike:parseFloat(f[2]),type:f[3].toLowerCase(),exp:f[4],qty:Number(f[5]),price:parseFloat(f[6]),fees:parseFloat(f[7])||0,date:f[8],time:(/^\d{1,2}:\d\d$/.test(f[9]||'')?pad(parseInt(f[9]))+':'+f[9].split(':')[1]:'')};
+    if(!/^(buy|sell|time)$/.test(act)||!/^(call|put)$/.test(d.type)||isNaN(d.strike)||!dre.test(d.exp)||!(d.qty>0)||isNaN(d.price)||!dre.test(d.date))return err.push('Line '+(i+1)+': couldn\'t read it');
+    if(!(d.strike>0)||!(d.price>=0)||!(d.fees>=0)||!Number.isInteger(d.qty))return err.push('Line '+(i+1)+': strike, price, fees or contracts out of range');
+    if(d.date>d.exp)return err.push('Line '+(i+1)+': date is after expiration');
+    const same=t=>t.ticker===d.ticker&&t.type===d.type&&t.strike===d.strike&&t.exp===d.exp;
+    const mt=t=>same(t)&&t.qty===d.qty&&t.entry===d.price&&t.date===d.date;
+    if(act==='time'){
+      if(!d.time)return err.push('Line '+(i+1)+': TIME needs a time like 09:54');
+      const ex=S.trades.find(mt);if(!ex)return err.push('Line '+(i+1)+': no matching buy for '+d.ticker+' $'+d.strike+' '+d.type);
+      ex.time=d.time;tm++;return;
+    }
+    if(act==='buy'){
+      const ex=S.trades.find(mt);
+      if(ex){if(d.time&&!ex.time){ex.time=d.time;tm++}else dup++;return}
+      S.trades.push({id:uid(),ticker:d.ticker,type:d.type,strike:d.strike,exp:d.exp,qty:d.qty,entry:d.price,date:d.date,time:d.time,tags:[],fees:d.fees,notes:'',sells:[]});a++;
+    }else{
+      let left=d.qty;const ts=S.trades.filter(t=>same(t)&&calc(t).rem>0&&(!t.date||t.date<=d.date)).sort((x,y)=>(x.date||'').localeCompare(y.date||''));
+      if(ts.reduce((q,t)=>q+calc(t).rem,0)<left)return err.push('Line '+(i+1)+': no open '+d.ticker+' $'+d.strike+' '+d.type+' with '+left+' contracts left');
+      ts.forEach(t=>{if(left<=0)return;const n=Math.min(left,calc(t).rem);t.sells.push({id:uid(),qty:n,price:d.price,date:d.date,fees:d.fees*(n/d.qty)});left-=n});b++;
+    }
+  });
+  save();render();
+  $('#imr').innerHTML='<div class="up">Added '+a+' trade(s), '+b+' sale(s)'+(dup?', skipped '+dup+' duplicate buy(s)':'')+(tm?', set time on '+tm+' trade(s)':'')+'</div>'+err.map(e=>'<div class="dn">'+esc(e)+'</div>').join('');
+}
+function markBackup(){S.lastBackup=Date.now();save()}
+function downloadBackup(){
+  try{
+    const blob=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='options-journal-backup-'+today()+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    markBackup();render();
+  }catch(e){alert('Download did not work in this browser. Use Copy backup instead.')}
+}
+function copyBackup(btn){
+  const t=JSON.stringify(S);
+  const ok=()=>{btn.textContent='Copied \u2713';markBackup()};
+  const manual=()=>{btn.textContent='Copy failed';const c=$('#cpy');if(c){c.innerHTML='<div class="dn" style="font-size:12px;margin-top:6px">Automatic copy failed. Select all the text below and copy it yourself.</div><textarea rows="4" style="font-size:11px">'+esc(t)+'</textarea>';c.querySelector('textarea').select()}};
+  const legacy=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let r=false;try{r=document.execCommand('copy')}catch(e){}ta.remove();r?ok():manual()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,legacy);else legacy();
+}
+const UNDO=K+'.before-restore';
+function hasUndo(){try{return localStorage.getItem(UNDO)!=null}catch(e){return false}}
+function doRestore(){
+  let o=null;try{o=JSON.parse($('#rst').value.trim())}catch(e){return alert('That doesn\'t look like a valid backup (the text could not be read).')}
+  const r=normalize(o,true);
+  if(!r.ok)return alert('Backup NOT restored. Nothing was changed. Problems found:\n'+r.errs.slice(0,8).join('\n')+(r.errs.length>8?'\n\u2026and '+(r.errs.length-8)+' more':''));
+  const wn=r.warns.length?'\n\nNote: '+r.warns.length+' trade(s) have unusual values and will be kept as they are:\n'+r.warns.slice(0,5).join('\n'):'';
+  if(!confirm('Replace your current data ('+S.trades.length+' trades) with this backup ('+r.data.trades.length+' trades)?\nYour current data is kept so you can undo.'+wn))return;
+  try{const prev=localStorage.getItem(K);if(prev!=null)localStorage.setItem(UNDO,prev)}catch(e){if(!confirm('Could not keep an undo copy. Restore anyway?'))return}
+  S=r.data;loadErr='';
+  if(save()){cur=null;closeSheet();showBar();render()}
+}
+function undoRestore(){
+  let r={ok:false};try{r=normalize(JSON.parse(localStorage.getItem(UNDO)),false)}catch(e){}
+  if(!r.ok)return alert('The undo copy could not be read.');
+  if(!confirm('Go back to your data from before the last restore ('+r.data.trades.length+' trades)?'))return;
+  S=r.data;loadErr='';if(save()){try{localStorage.removeItem(UNDO)}catch(e){}cur=null;closeSheet();showBar();render()}
+}
+// TEST COPY ONLY: sample trades matching the audit test cases (T1-T8) plus a past-expiration open trade.
+function loadSample(){
+  if(!DEV)return;
+  if(S.trades.length&&!confirm('Replace the test data in this TEST COPY with sample trades?'))return;
+  const T=(id,tk,ty,st,exp,qty,en,fe,dt,tm,sells,tags)=>({id,ticker:tk,type:ty,strike:st,exp,qty,entry:en,fees:fe,date:dt,time:tm,tags:tags||[],plan:0,notes:'',sells:sells.map((x,i)=>({id:id+'s'+i,qty:x[0],price:x[1],date:x[2],fees:x[3]}))});
+  S={trades:[
+    T('t1','AAPL','call',230,'2026-11-21',2,1.5,1.3,'2026-11-17','09:45',[[2,2.25,'2026-11-18',1.3]]),
+    T('t2','TSLA','put',300,'2026-11-21',5,0.8,3.25,'2026-11-18','13:10',[[5,0.35,'2026-11-19',3.25]],['FOMO']),
+    T('t3','NVDA','call',190,'2026-11-28',10,1.0,6.5,'2026-11-19','10:05',[[4,1.5,'2026-11-20',2.6],[6,0.7,'2026-11-21',3.9]],['Held too long']),
+    T('t4','SPY','call',600,'2026-12-19',10,2.0,6.5,'2026-11-20','11:30',[[3,3.0,'2026-11-24',1.95]]),
+    T('t5','AMD','call',150,'2026-11-14',3,0.5,1.95,'2026-11-10','14:20',[[3,0,'2026-11-14',0]],['Chased']),
+    T('t6','META','put',580,'2026-11-21',4,1.2,2.6,'2026-11-17','09:35',[[2,2.0,'2026-11-18',1.3],[2,0,'2026-11-21',0]]),
+    T('t7','QQQ','call',520,'2026-11-21',1,1.0,0.65,'2026-11-20','15:00',[[1,1.0,'2026-11-20',0.65]]),
+    T('t8','PLTR','call',60,'2026-11-21',3,0.07,0,'2026-11-19','',[[3,0.1,'2026-11-20',0]]),
+    T('t9','MSFT','call',450,'2026-11-20',2,1.1,1.3,'2026-11-18','10:15',[],['Revenge'])
+  ],notes:{},customTags:[],rules:{maxLoss:200,maxTrades:2}};
+  loadErr='';save();cur=null;showBar();render();
+}
+if(DEV)document.title='Options Journal (TEST)';
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+showBar();render();
+</script>
+</body></html>
