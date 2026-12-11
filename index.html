@@ -238,6 +238,57 @@ function dayInfo(){
   return{pnl,cnt};
 }
 function ruleBreak(k,di){const r=RULES(),o=[],p=di.pnl[k]||0,c=di.cnt[k]||0;if(r.maxLoss>0&&p<-r.maxLoss)o.push('loss');if(r.maxTrades>0&&c>r.maxTrades)o.push('trades');return o}
+// ---- Pre-trade rules warning: shown before logging a new trade once today's limits are reached ----
+function guardMsgs(){
+  const r=RULES(),di=dayInfo(),k=today(),p=r2(di.pnl[k]||0),c=di.cnt[k]||0,m=[];
+  if(r.maxTrades>0&&c>=r.maxTrades)m.push(`You've already opened ${c} trade${c===1?'':'s'} today. Your limit is ${r.maxTrades}.`);
+  if(r.maxLoss>0&&p<=-r.maxLoss)m.push(`You're at ${money(p)} today, past your daily loss limit of ${money(r.maxLoss)}.`);
+  return m;
+}
+function guardCard(forForm){
+  const m=guardMsgs();if(!m.length)return '';
+  return `<div class="card warn"><b class="dn">⚠ ${forForm?'Rule check before you trade':'Daily limit reached'}</b>${m.map(x=>`<div style="font-size:14px;margin-top:4px">${x}</div>`).join('')}<div class="mut" style="font-size:13px;margin-top:6px">${forForm?'Your rules say stop for today. If you log this trade anyway, today counts as a rule-break day.':'Your rules say stop for today. Close the app and step away.'}</div></div>`;
+}
+// ---- Robinhood account activity report (CSV) -> import lines (beta: confirm against a real report) ----
+function parseCSV(text){const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
+const csvNum=s=>{s=String(s||'').trim();const neg=/^\(.*\)$/.test(s)||/^-/.test(s);const v=parseFloat(s.replace(/[^0-9.]/g,''));return isNaN(v)?NaN:(neg?-v:v)};
+const mdy=s=>{const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+pad(+m[1])+'-'+pad(+m[2]):''};
+function robinhoodToLines(text){
+  const rows=parseCSV(text.replace(/^﻿/,''));if(!rows.length)return{err:'The file is empty.'};
+  const h=rows[0].map(x=>x.trim().toLowerCase()),col=n=>h.indexOf(n);
+  const ci={date:col('activity date'),desc:col('description'),code:col('trans code'),qty:col('quantity'),price:col('price'),amt:col('amount')};
+  if(ci.date<0||ci.desc<0||ci.code<0||ci.qty<0)return{err:'This doesn\'t look like a Robinhood account activity report (it needs columns like Activity Date, Description, Trans Code and Quantity).'};
+  const out=[],sk={short:0,other:0};let opt=0;
+  rows.slice(1).forEach(r=>{
+    const code=String(r[ci.code]||'').trim().toUpperCase(),desc=String(r[ci.desc]||'').replace(/\s+/g,' ').trim();
+    const m=desc.match(/([A-Z][A-Z.]{0,6})\s+(\d{1,2}\/\d{1,2}\/\d{4})\s+(Call|Put)\s+\$?([\d,]+(?:\.\d+)?)/i);
+    if(!m)return; // stock trades, dividends, transfers...
+    opt++;
+    if(code==='STO'||code==='BTC'){sk.short++;return}
+    const date=mdy(r[ci.date]),exp=mdy(m[2]),qty=Math.abs(csvNum(r[ci.qty])),price=Math.abs(csvNum(ci.price<0?'':r[ci.price])),amt=ci.amt<0?NaN:csvNum(r[ci.amt]);
+    const tk=m[1].toUpperCase(),ty=m[3].toUpperCase(),strike=parseFloat(m[4].replace(/,/g,''));
+    if(!date||!exp||!(qty>0)){sk.other++;return}
+    const L=(a,pr,fee,d,o)=>out.push({d,o,line:[a,tk,strike,ty,exp,qty,pr,fee,d].join(', ')});
+    if(code==='BTO'&&price>=0)L('BUY',price,isNaN(amt)?0:Math.max(0,r2(Math.abs(amt)-qty*price*100)),date,0);
+    else if(code==='STC'&&price>=0)L('SELL',price,isNaN(amt)?0:Math.max(0,r2(qty*price*100-amt)),date,1);
+    else if(code==='OEXP'){const d=date>exp?exp:date;L('SELL',0,0,d,2)}
+    else sk.other++;
+  });
+  out.sort((a,b)=>a.d.localeCompare(b.d)||a.o-b.o);
+  return{lines:out.map(x=>x.line),sk,opt};
+}
+function rhFile(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const r=robinhoodToLines(String(rd.result||''));
+    if(r.err){$('#imr').innerHTML='<div class="card dn">'+esc(r.err)+'</div>';return}
+    if(!r.lines.length){$('#imr').innerHTML='<div class="card">No options buys, sells or expirations found in this report.'+(r.sk.short?' '+r.sk.short+' short-option row(s) were skipped (not supported yet).':'')+'</div>';return}
+    $('#imp').value=r.lines.join('\n');impAllow=new Set();previewImport();
+    $('#imr').insertAdjacentHTML('afterbegin',`<div class="card" style="font-size:13px"><b>Robinhood report read (beta).</b> ${r.lines.length} options row${r.lines.length===1?'':'s'} turned into import lines below.${r.sk.short?' '+r.sk.short+' short-option row(s) skipped (selling options isn\'t supported yet).':''}${r.sk.other?' '+r.sk.other+' row(s) couldn\'t be read.':''} Check the preview, then confirm.</div>`);
+  };
+  rd.readAsText(f);inp.value='';
+}
 function vsw(){return `<div class="vsw">${[['trades','Trades'],['cal','Calendar'],['stats','Stats']].map(([v,l])=>`<button class="tab ${view===v?'on':''}" onclick="view='${v}';render()">${l}</button>`).join('')}</div>`}
 function calView(){
   const map={};
@@ -352,6 +403,7 @@ function home(){
   </div>
   ${late.length?`<div class="card warn"><div class="row"><span class="dn"><b>\u26a0 ${late.length} open trade${late.length===1?' is':'s are'} past expiration</b></span><button class="btn" onclick="flt='open';render()">Show</button></div><div class="mut" style="font-size:13px;margin-top:4px">They are left out of your win rate until you log a sale or mark them expired.</div></div>`:''}
   ${S.trades.length&&(bdays===null||bdays>=7)?`<div class="card"><div class="row"><span><b>Back up your journal</b><br><span class="mut" style="font-size:13px">${bdays===null?'No backup recorded yet.':'Last backup '+bdays+' days ago.'} Your trades live only on this device.</span></span><button class="btn p" onclick="downloadBackup()">Back up</button></div></div>`:''}
+  ${guardCard(false)}
   ${weekCard()}
   <div class="tabs">${['all','open','closed'].map(f=>`<button class="tab ${flt===f?'on':''}" onclick="flt='${f}';render()">${f[0].toUpperCase()+f.slice(1)}${f==='open'?' ('+open.length+')':''}</button>`).join('')}</div>
   ${list.length?list.map(({t,c})=>`<div class="card item" onclick="cur='${t.id}';render();scrollTo(0,0)">
@@ -387,7 +439,7 @@ function closeSheet(){$('#modal').innerHTML=''}
 let tp='call';
 function tradeForm(id){
   const t=S.trades.find(x=>x.id===id)||{};tp=t.type||'call';ftags=(t.tags||[]).slice();fplan=t.plan||0;fsetup=t.setup||'';
-  sheet(`<h1>${id?'Edit trade':'New trade'}</h1>
+  sheet(`<h1>${id?'Edit trade':'New trade'}</h1>${id?'':guardCard(true)}
   <label>Ticker</label><input id="f_tk" value="${esc(t.ticker)}" autocapitalize="characters" placeholder="AAPL">
   <label>Type</label><div class="seg"><button id="b_call" class="tab ${tp==='call'?'on':''}" onclick="setT('call')">Call</button><button id="b_put" class="tab ${tp==='put'?'on':''}" onclick="setT('put')">Put</button></div>
   <div class="grid"><div><label>Strike</label><input id="f_st" type="number" step="any" inputmode="decimal" value="${t.strike??''}"></div>
@@ -463,6 +515,8 @@ function dataSheet(){
   <label>Paste trade lines from Claude (one per line)</label>
   <textarea id="imp" rows="5" style="font-size:13px" oninput="impAllow=new Set();$('#imr').innerHTML=''" placeholder="BUY, NVDA, 237.5, CALL, 2026-10-05, 15, 0.84, 0.60, 2026-10-05"></textarea>
   <div class="mut" style="font-size:12px;margin-top:4px">Order: action, ticker, strike, call/put, expiration, contracts, price, fees, date, time (optional, ET like 09:54). Sells attach to the matching open trade. A TIME line adds an entry time to a buy you already imported.</div>
+  <label style="margin-top:14px">Or import a Robinhood report (CSV, beta)</label><input type="file" accept=".csv,text/csv" onchange="rhFile(this)">
+  <div class="mut" style="font-size:12px;margin-top:4px">In Robinhood: Account → Menu → Reports and statements → Reports → Generate new report. Options buys, sells and expirations are imported. Stock trades and short options are skipped.</div>
   <div class="acts"><button class="btn p" onclick="previewImport()">Preview import</button>${hasUndoImport()?'<button class="btn" onclick="undoImport()">Undo last import</button>':''}</div><div id="imr" style="margin-top:8px"></div>
   <hr style="border:0;border-top:1px solid var(--bd);margin:18px 0">
   <b>Backup</b><div class="mut" style="font-size:12px">Save a backup file (to Files, iCloud Drive or email it to yourself), or copy it as text.${S.lastBackup?' Last backup: '+new Date(S.lastBackup).toLocaleDateString()+'.':''}</div>

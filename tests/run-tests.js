@@ -200,6 +200,41 @@ if (html.includes('function restoreFromImport')) {
   b.run('restoreFromImport()');
   check('Backup pasted into import box is recognised and restores', shown && b.run('S.trades.length') === 1 && b.run('S.trades[0].id') === 'bk1', '');
 }
+// ---- Pre-trade rules warning ----
+if (html.includes('function guardMsgs')) {
+  const mk = (id, sellP) => T({ id, date: '2026-11-27', exp: '2026-11-27', qty: 1, entry: 2, fees: 0, sells: sellP == null ? [] : [{ id: id + 's', qty: 1, price: sellP, fees: 0, date: '2026-11-27' }] });
+  const b = boot(seed([mk('g1', 1), mk('g2', null)], { rules: { maxTrades: 2, maxLoss: 50 } }));
+  b.run('tradeForm()');
+  const form = b.els['#modal'].innerHTML;
+  check('Pre-trade warning: trade limit and loss limit shown on New trade', /Rule check before you trade/.test(form) && /opened 2 trades today/.test(form) && /past your daily loss limit/.test(form), '');
+  b.run("closeSheet();render()");
+  check('Daily limit card on home', /Daily limit reached/.test(b.app()), '');
+  const b2 = boot(seed([mk('g3', 2.5)], { rules: { maxTrades: 2, maxLoss: 50 } }));
+  b2.run('tradeForm()');
+  check('No warning when within limits', !/Rule check/.test(b2.els['#modal'].innerHTML), '');
+}
+// ---- Robinhood report import (format assumed until a real report is checked) ----
+if (html.includes('function robinhoodToLines')) {
+  const csv = [
+    '"Activity Date","Process Date","Settle Date","Instrument","Description","Trans Code","Quantity","Price","Amount"',
+    '"12/2/2026","12/2/2026","12/3/2026","SPY","SPY 12/2/2026 Call $742.00","STC","20","$0.73","$1,459.60"',
+    '"12/2/2026","12/2/2026","12/3/2026","SPY","SPY 12/2/2026 Call $742.00","STC","5","$1.25","$624.90"',
+    '"12/2/2026","12/2/2026","12/3/2026","SPY","SPY 12/2/2026 Call $742.00","BTO","25","$1.17","($2,925.50)"',
+    '"12/1/2026","12/1/2026","12/2/2026","AAPL","Apple' + '\n' + 'CUSIP: 037833100","Buy","2","$190.00","($380.00)"',
+    '"11/30/2026","11/30/2026","12/1/2026","QQQ","QQQ 11/28/2026 Put $600.00","OEXP","3S","",""',
+    '"11/26/2026","11/26/2026","11/27/2026","QQQ","QQQ 11/28/2026 Put $600.00","BTO","3","$0.50","($150.12)"',
+    '"11/25/2026","11/25/2026","11/26/2026","TSLA","TSLA 11/28/2026 Call $400.00","STO","1","$2.00","$199.95"',
+  ].join('\n');
+  const b = boot(new Map());
+  const r = b.run(`robinhoodToLines(${JSON.stringify(csv)})`);
+  check('Robinhood CSV: options rows converted, stock and short rows skipped', r.lines && r.lines.length === 5 && r.sk.short === 1 && r.lines[0].startsWith('BUY, QQQ, 600, PUT, 2026-11-28, 3, 0.5, 0.12, 2026-11-26') && r.lines[1] === 'SELL, QQQ, 600, PUT, 2026-11-28, 3, 0, 0, 2026-11-28', JSON.stringify(r).slice(0, 160));
+  b.run(`$('#imp').value=${JSON.stringify((r.lines || []).join('\n'))};impAllow=new Set();previewImport();confirmImport()`);
+  const pn = b.run('S.trades.map(t=>[t.ticker,calc(t).closed,r2(calc(t).pnl)])');
+  const spy = pn.find((x) => x[0] === 'SPY'), qqq = pn.find((x) => x[0] === 'QQQ');
+  check('Robinhood import end to end: SPY -$841.00, QQQ expired -$150.12', spy && spy[1] && spy[2] === -841 && qqq && qqq[1] && qqq[2] === -150.12, JSON.stringify(pn));
+  const bad = b.run(`robinhoodToLines('a,b\\n1,2')`);
+  check('Robinhood import: wrong file explained', !!bad.err, '');
+}
 // ---- Mistake-cost report ----
 if (html.includes('function mistakeCost')) {
   const S2 = (id, pnlSell, tags) => T({ id, qty: 1, entry: 1, fees: 0, tags, sells: [{ id: id + 's', qty: 1, price: 1 + pnlSell / 100, fees: 0, date: '2026-11-20' }] });
