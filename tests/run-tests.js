@@ -85,7 +85,7 @@ if (isDev) {
   const after = JSON.parse(st.get(KEY));
   check('Compat: real v1 backup restores (blank sale date kept, notes/rules/tags kept)', after.trades.length === 1 && after.trades[0].sells.length === 2 && after.rules.maxLoss === 300 && after.customTags[0] === 'Late entry' && after.notes['2026-10-06'].mood === 4, b.alerts.join(' | ').slice(0, 80));
   b.run('undoRestore()');
-  const tr = (x) => JSON.stringify(JSON.parse(x).trades);
+  const tr = (x) => JSON.stringify(JSON.parse(x).trades.map(t => [t.id, t.ticker, t.type, t.strike, t.exp, t.qty, t.entry, t.fees, t.date, (t.sells || []).map(s => [s.qty, s.price, s.date, s.fees])]));
   check('Compat: undo restore brings back previous data', tr(st.get(KEY)) === tr(before), tr(st.get(KEY)).slice(0, 60));
 }
 // ---- #2 unreadable stored data is never overwritten ----
@@ -189,6 +189,19 @@ if (hasPreview) {
   doImp(b3, 'BUY, TSLA, 300, PUT, 2026-11-28, 2, 1.50, 1.30, 2026-11-21\nSELL, NVDA, 190, CALL, 2026-11-28, 1, 1.40, 0.65, 2026-11-24');
   b3.run('undoImport()');
   check('#12 undo last import restores the journal', b3.run('JSON.stringify(S.trades)') === before, '');
+}
+
+// ---- Mistake-cost report ----
+if (html.includes('function mistakeCost')) {
+  const S2 = (id, pnlSell, tags) => T({ id, qty: 1, entry: 1, fees: 0, tags, sells: [{ id: id + 's', qty: 1, price: 1 + pnlSell / 100, fees: 0, date: '2026-11-20' }] });
+  const b = boot(seed([S2('c1', 100, []), S2('c2', 50, []), S2('f1', -100, ['FOMO']), S2('f2', -25, ['FOMO', 'Revenge'])]));
+  const m = b.run("mistakeCost('all')");
+  const get = (g) => (m.rows.find((r) => r.tag === g) || {}).cost;
+  check('Cost report: clean avg $75; FOMO $225, Revenge $50, total $275', m.base === 75 && get('FOMO') === 225 && get('Revenge') === 50 && m.total === 275, JSON.stringify({ base: m.base, f: get('FOMO'), r: get('Revenge'), t: m.total }));
+  b.run("view='stats';render()");
+  check('Cost report shows on Stats', /Mistakes cost you about/.test(b.app()) && b.app().includes('>$275.00<'), '');
+  b.run("view='trades';render()");
+  check('Weekly card hidden when no trades this week', !/This week<\/b>/.test(b.app()), '');
 }
 
 let pass = 0;

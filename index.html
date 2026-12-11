@@ -56,6 +56,7 @@ input, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px s
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { padding: 6px 11px; border-radius: 99px; border: 1px solid var(--bd); background: var(--card); color: var(--tx); font-size: 13px; }
 .chip.on { background: var(--dn); border-color: var(--dn); color: rgb(255, 255, 255); }
+.chip.su.on { background: var(--ac); border-color: var(--ac); color: rgb(255, 255, 255); }
 .wn { color: var(--dn); font-style: normal; font-weight: 800; font-size: 11px; margin-right: 3px; }
 .sec { font-weight: 700; margin: 18px 0px 6px; }
 .cnt { font-size: 9px; line-height: 1; border: 1px solid var(--mut); border-radius: 99px; padding: 1px 5px; color: var(--mut); }
@@ -97,7 +98,7 @@ function normalize(o,strict){
     n.strike=Number(t.strike);n.qty=Number(t.qty);n.entry=Number(t.entry);n.fees=Number(t.fees||0);
     n.exp=String(t.exp||'');n.date=String(t.date||'');n.time=/^\d\d:\d\d$/.test(t.time||'')?t.time:'';
     n.tags=Array.isArray(t.tags)?t.tags.map(x=>String(x)).filter(Boolean):[];
-    n.notes=String(t.notes==null?'':t.notes);n.plan=t.plan===1||t.plan===-1?t.plan:0;
+    n.notes=String(t.notes==null?'':t.notes);n.plan=t.plan===1||t.plan===-1?t.plan:0;n.setup=String(t.setup==null?'':t.setup).trim().slice(0,40);
     if(!ID_RE.test(String(t.id||''))||ids.has(t.id))n.id=uid();ids.add(n.id);
     // bad = would break the app or is unsafe -> blocks a restore. warn = odd but harmless data the old app allowed -> kept, reported.
     const bad=[],warn=[];
@@ -128,6 +129,7 @@ function normalize(o,strict){
   out.notes=o.notes&&typeof o.notes==='object'&&!Array.isArray(o.notes)?o.notes:{};
   out.customTags=Array.isArray(o.customTags)?o.customTags.map(String):[];
   out.rules=o.rules&&typeof o.rules==='object'?o.rules:{};
+  out.setups=Array.isArray(o.setups)?o.setups.map(x=>String(x).slice(0,40)).filter(Boolean):[];
   return{ok:true,data:out,errs,warns};
 }
 // Load: never overwrite data we could not read.
@@ -165,6 +167,62 @@ function sellPnl(t,s){return r2(s.price*s.qty*100-(s.fees||0)-t.entry*100*s.qty-
 const pad=n=>String(n).padStart(2,'0');
 const cmp=n=>(n<0?'-':'+')+'$'+(Math.abs(n)>=1000?(Math.abs(n)/1000).toFixed(1)+'k':Math.round(Math.abs(n)));
 const DTAGS=['FOMO','Revenge','Oversized','Chased','Early exit','Held too long'];
+// ---- Setups (what kind of trade it was) ----
+const DSETUPS=['Breakout','Pullback','Reversal','Momentum','News / earnings'];
+const allSetups=()=>{const b=DSETUPS.concat(S.setups||[]);S.trades.forEach(t=>{if(t.setup&&!b.includes(t.setup))b.push(t.setup)});return b};
+let fsetup='';
+function setupChips(){return allSetups().map((x,i)=>`<button class="chip su ${fsetup===x?'on':''}" onclick="togSetup(${i})">${esc(x)}</button>`).join('')+`<button class="chip" style="border-style:dashed" onclick="newSetup()">＋ New</button>`}
+function togSetup(i){const x=allSetups()[i];fsetup=fsetup===x?'':x;$('#setupbox').innerHTML=setupChips()}
+function newSetup(){const n=(prompt('New setup name (e.g. VWAP reclaim)')||'').trim().slice(0,40);if(!n)return;S.setups=S.setups||[];if(!allSetups().includes(n)){S.setups.push(n);save()}fsetup=n;$('#setupbox').innerHTML=setupChips()}
+// ---- Periods ----
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const weekStart=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}; // Monday
+const closeDate=t=>t.sells.reduce((m,x)=>x.date>m?x.date:m,'');
+function inRange(date,r){if(r==='all')return true;const t=today();if(r==='week')return date>=weekStart()&&date<=t;return date.slice(0,7)===t.slice(0,7)}
+// ---- Mistake cost: how much worse each tagged trade did than the average clean (untagged) trade in the same period.
+// A trade with several tags splits its cost evenly between them, so nothing is counted twice.
+function mistakeCost(r){
+  const cl=S.trades.map(t=>({t,c:calc(t)})).filter(x=>x.c.closed&&inRange(closeDate(x.t),r));
+  const clean=cl.filter(x=>!(x.t.tags||[]).length),tagged=cl.filter(x=>(x.t.tags||[]).length);
+  const base=clean.length?clean.reduce((q,x)=>q+x.c.pnl,0)/clean.length:0;
+  const by={};let total=0;
+  tagged.forEach(x=>{const ex=base-x.c.pnl,share=ex/x.t.tags.length;total+=ex;
+    x.t.tags.forEach(g=>{const o=by[g]=by[g]||{tag:g,n:0,p:0,w:0,cost:0};o.n++;o.p+=x.c.pnl;if(x.c.pnl>0)o.w++;o.cost+=share})});
+  const rows=Object.values(by).map(o=>({...o,cost:r2(o.cost),p:r2(o.p)})).sort((a,b)=>b.cost-a.cost);
+  return{rows,total:r2(total),base:r2(base),clean,tagged,n:cl.length};
+}
+let costRange='month';
+function costSec(){
+  const m=mistakeCost(costRange);
+  const tabs=`<div class="tabs">${[['week','This week'],['month','This month'],['all','All time']].map(([k,l])=>`<button class="tab ${costRange===k?'on':''}" onclick="costRange='${k}';render()">${l}</button>`).join('')}</div>`;
+  let body;
+  if(!m.n)body='<div class="mut" style="font-size:13px">No closed trades in this period.</div>';
+  else if(!m.tagged.length)body=`<div class="mut" style="font-size:13px">${m.n} closed trade${m.n===1?'':'s'}, none tagged with a mistake. Tag trades like FOMO or Revenge to see what they cost you.</div>`;
+  else{
+    const head=m.total>0?`<div class="k">Mistakes cost you about</div><div class="v dn" style="font-size:28px">${money(m.total)}</div>`:`<div class="k">Your tagged trades did better than your clean ones by</div><div class="v up" style="font-size:28px">${money(-m.total)}</div>`;
+    const basis=(m.clean.length?`Compared with your ${m.clean.length} clean trade${m.clean.length===1?'':'s'} (no mistake tags), which averaged ${money(m.base)}.${m.clean.length<5?' Small sample, so treat this as a rough guide.':''}`:'No clean trades in this period yet, so this compares with breaking even.')+' A trade with two tags splits its cost between them.';
+    const rows=m.rows.map(o=>`<div class="card"><div class="row"><b>${esc(o.tag)}</b><b class="${o.cost>0?'dn':'up'}">${o.cost>0?money(-o.cost):'+'+money(-o.cost)}</b></div><div class="row mut" style="font-size:13px;margin-top:4px"><span>${o.n} trade${o.n===1?'':'s'} · ${Math.round(o.w/o.n*100)}% win</span><span>P&L ${money(o.p)}</span></div></div>`).join('');
+    body=`<div class="card">${head}<div class="mut" style="font-size:12px;margin-top:6px">${basis}</div></div>${rows}`;
+  }
+  return `<div class="sec">What your mistakes cost</div>${tabs}${body}`;
+}
+function setupSec(cl,card){
+  const ss=allSetups().map(x=>({x,a:cl.filter(y=>y.t.setup===x)})).filter(o=>o.a.length).sort((u,w)=>stat(w.a).p-stat(u.a).p);
+  if(!ss.length)return `<div class="sec">By setup</div><div class="mut" style="font-size:13px">No setups yet. Pick one when you log a trade (Breakout, Pullback...) to see which kinds of trades make you money.</div>`;
+  const none=cl.filter(y=>!y.t.setup);
+  return `<div class="sec">By setup <span class="mut" style="font-weight:400;font-size:12px">(best first)</span></div>${ss.map(o=>card(esc(o.x),o.a)).join('')}${none.length?card('No setup',none):''}`;
+}
+function weekCard(){
+  const ws=weekStart(),t0=today();
+  const cl=S.trades.map(t=>({t,c:calc(t)})).filter(x=>x.c.closed&&inRange(closeDate(x.t),'week'));
+  const opened=S.trades.filter(t=>t.date>=ws&&t.date<=t0).length;
+  if(!cl.length&&!opened)return '';
+  const p=r2(cl.reduce((q,x)=>q+x.c.pnl,0)),clean=cl.filter(x=>!(x.t.tags||[]).length).length;
+  const di=dayInfo(),r=RULES();
+  const rb=[...new Set([...Object.keys(di.pnl),...Object.keys(di.cnt)])].filter(k=>k>=ws&&k<=t0&&ruleBreak(k,di).length).length;
+  const leak=mistakeCost('week').rows.find(o=>o.cost>0);
+  return `<div class="card"><div class="row"><b>This week</b><b class="${cls(p)}">${money(p)}</b></div><div class="mut" style="font-size:13px;margin-top:4px">${cl.length} closed · ${opened} opened${cl.length?' · '+Math.round(clean/cl.length*100)+'% clean':''}${(r.maxLoss||r.maxTrades)?' · '+rb+' rule-break day'+(rb===1?'':'s'):''}</div>${leak?`<div style="font-size:13px;margin-top:4px">Biggest leak: <b>${esc(leak.tag)}</b>, about <span class="dn">${money(-leak.cost)}</span> · <a href="#" onclick="view='stats';costRange='week';render();scrollTo(0,0);return false">See details</a></div>`:''}</div>`;
+}
 const allTags=()=>{const base=DTAGS.concat(S.customTags||[]);S.trades.forEach(t=>(t.tags||[]).forEach(x=>{if(!base.includes(x))base.push(x)}));return base};
 let fplan=0;
 const planBtns=()=>`<button class="tab ${fplan===1?'on':''}" onclick="setPlan(1)">✅ Followed</button><button class="tab ${fplan===-1?'on':''}" onclick="setPlan(-1)">❌ Broke it</button>`;
@@ -254,10 +312,12 @@ function statsView(){
   if(anyF)disc+=dcard('Days you followed your plan',gd(k=>noteOf(k).followed===1))+dcard('Days you broke your plan',gd(k=>noteOf(k).followed===-1));
   return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
   <div class="card"><div class="row"><b>Rules & goals</b><button class="btn" onclick="rulesForm()">Edit</button></div><div class="mut" style="font-size:13px;margin-top:6px">${rtxt}</div></div>
+  ${costSec()}
   <div class="sec">Time of day <span class="mut" style="font-weight:400;font-size:12px">(closed trades, by entry time ET)</span></div>
   ${card('☀️ Before 12 PM',am)}${card('🌙 12 PM or later',pm)}${na.length?card('No entry time logged',na,'add a time'):''}
   ${na.length?`<div class="mut" style="font-size:12px;margin-top:6px">${na.length} closed trade${na.length===1?' has':'s have'} no entry time. Edit a trade to add one, or paste TIME lines in Import.</div>`:''}
   ${planSec}
+  ${setupSec(cl,card)}
   <div class="sec">Mistake tags <span class="mut" style="font-weight:400;font-size:12px">(worst first)</span></div>
   ${tg.length?tg.map(o=>card(esc(o.x),o.a)).join('')+card('Clean trades (no tags)',clean):'<div class="mut" style="font-size:13px">No tags yet. Open a trade, tap Edit trade and pick tags like FOMO or Revenge.</div>'}
   <div class="sec">Discipline</div>
@@ -292,17 +352,18 @@ function home(){
   </div>
   ${late.length?`<div class="card warn"><div class="row"><span class="dn"><b>\u26a0 ${late.length} open trade${late.length===1?' is':'s are'} past expiration</b></span><button class="btn" onclick="flt='open';render()">Show</button></div><div class="mut" style="font-size:13px;margin-top:4px">They are left out of your win rate until you log a sale or mark them expired.</div></div>`:''}
   ${S.trades.length&&(bdays===null||bdays>=7)?`<div class="card"><div class="row"><span><b>Back up your journal</b><br><span class="mut" style="font-size:13px">${bdays===null?'No backup recorded yet.':'Last backup '+bdays+' days ago.'} Your trades live only on this device.</span></span><button class="btn p" onclick="downloadBackup()">Back up</button></div></div>`:''}
+  ${weekCard()}
   <div class="tabs">${['all','open','closed'].map(f=>`<button class="tab ${flt===f?'on':''}" onclick="flt='${f}';render()">${f[0].toUpperCase()+f.slice(1)}${f==='open'?' ('+open.length+')':''}</button>`).join('')}</div>
   ${list.length?list.map(({t,c})=>`<div class="card item" onclick="cur='${t.id}';render();scrollTo(0,0)">
    <div class="row"><b>${title(t)}</b><span class="${cls(c.pnl)}" style="white-space:nowrap"><b>${c.sold?money(c.pnl):'Open'}</b>${c.sold?` <span style="font-size:13px">${c.pct>0?'+':''}${c.pct.toFixed(1)}%</span>`:''}</span></div>
-   <div class="row mut" style="font-size:13px;margin-top:4px"><span>Exp ${fd(t.exp)} · ${t.qty}x @ $${t.entry}</span><span${pastExp(t,c)?' class="dn"':''}>${c.closed?'Closed':(pastExp(t,c)?'\u26a0 past exp \u00b7 ':'')+c.rem+' of '+t.qty+' left'}</span></div>${((t.tags&&t.tags.length)||t.plan)?`<div class="mut" style="margin-top:4px;font-size:12px">${t.plan===1?'✅ ':t.plan===-1?'❌ ':''}${(t.tags||[]).map(esc).join(' · ')}</div>`:''}</div>`).join(''):`<div class="empty">No trades yet.<br>Tap + to log your first one.</div>`}
+   <div class="row mut" style="font-size:13px;margin-top:4px"><span>Exp ${fd(t.exp)} · ${t.qty}x @ $${t.entry}${t.setup?' · '+esc(t.setup):''}</span><span${pastExp(t,c)?' class="dn"':''}>${c.closed?'Closed':(pastExp(t,c)?'\u26a0 past exp \u00b7 ':'')+c.rem+' of '+t.qty+' left'}</span></div>${((t.tags&&t.tags.length)||t.plan)?`<div class="mut" style="margin-top:4px;font-size:12px">${t.plan===1?'✅ ':t.plan===-1?'❌ ':''}${(t.tags||[]).map(esc).join(' · ')}</div>`:''}</div>`).join(''):`<div class="empty">No trades yet.<br>Tap + to log your first one.</div>`}
   <button class="fab" onclick="tradeForm()">+</button>`;
 }
 function detail(t){
   const c=calc(t);
   return `<button class="back" onclick="cur=null;render()">‹ All trades</button>
   <h1>${title(t)}</h1>
-  <div class="mut" style="margin:-6px 0 10px">Exp ${fd(t.exp)} · Bought ${fd(t.date)}${t.time?' '+t.time+' ET':''}</div>
+  <div class="mut" style="margin:-6px 0 10px">Exp ${fd(t.exp)} · Bought ${fd(t.date)}${t.time?' '+t.time+' ET':''}${t.setup?' · Setup: <b>'+esc(t.setup)+'</b>':''}</div>
   ${(t.tags&&t.tags.length)?`<div class="chips" style="margin:-2px 0 10px">${t.tags.map(x=>`<span class="chip on" style="cursor:default">${esc(x)}</span>`).join('')}</div>`:''}
   <div class="seg" style="margin-bottom:10px"><button class="tab ${t.plan===1?'on':''}" onclick="setTradePlan('${t.id}',1)">✅ Followed plan</button><button class="tab ${t.plan===-1?'on':''}" onclick="setTradePlan('${t.id}',-1)">❌ Broke plan</button></div>
   <div class="grid">
@@ -325,7 +386,7 @@ function sheet(h){$('#modal').innerHTML=`<div class="ov" onclick="if(event.targe
 function closeSheet(){$('#modal').innerHTML=''}
 let tp='call';
 function tradeForm(id){
-  const t=S.trades.find(x=>x.id===id)||{};tp=t.type||'call';ftags=(t.tags||[]).slice();fplan=t.plan||0;
+  const t=S.trades.find(x=>x.id===id)||{};tp=t.type||'call';ftags=(t.tags||[]).slice();fplan=t.plan||0;fsetup=t.setup||'';
   sheet(`<h1>${id?'Edit trade':'New trade'}</h1>
   <label>Ticker</label><input id="f_tk" value="${esc(t.ticker)}" autocapitalize="characters" placeholder="AAPL">
   <label>Type</label><div class="seg"><button id="b_call" class="tab ${tp==='call'?'on':''}" onclick="setT('call')">Call</button><button id="b_put" class="tab ${tp==='put'?'on':''}" onclick="setT('put')">Put</button></div>
@@ -336,6 +397,7 @@ function tradeForm(id){
   <div><label>Buy date</label><input id="f_d" type="date" value="${t.date||today()}"></div>
   <div><label>Total entry fees ($)</label><input id="f_fe" type="number" step="any" inputmode="decimal" value="${t.fees||''}"></div>
   <div><label>Entry time (ET)</label><input id="f_tm" type="time" value="${t.time||''}"></div></div>
+  <label>Setup (what kind of trade)</label><div id="setupbox" class="chips">${setupChips()}</div>
   <label>Tags (mistakes)</label><div id="tagbox" class="chips">${tagChips()}</div>
   <label>Did you follow your plan on this trade?</label><div class="seg" id="planbox">${planBtns()}</div>
   <label>Notes / thesis</label><textarea id="f_n" rows="3">${esc(t.notes)}</textarea>
@@ -344,7 +406,7 @@ function tradeForm(id){
 function setT(x){tp=x;$('#b_call').classList.toggle('on',x==='call');$('#b_put').classList.toggle('on',x==='put')}
 function saveTrade(id){
   const v=i=>$(i).value,n=i=>parseFloat(v(i));
-  const d={ticker:v('#f_tk').trim().toUpperCase(),type:tp,strike:n('#f_st'),exp:v('#f_ex'),qty:Number(v('#f_q')),entry:n('#f_en'),date:v('#f_d'),fees:n('#f_fe')||0,time:v('#f_tm'),tags:ftags.slice(),plan:fplan,notes:v('#f_n').trim()};
+  const d={ticker:v('#f_tk').trim().toUpperCase(),type:tp,strike:n('#f_st'),exp:v('#f_ex'),qty:Number(v('#f_q')),entry:n('#f_en'),date:v('#f_d'),fees:n('#f_fe')||0,time:v('#f_tm'),tags:ftags.slice(),plan:fplan,setup:fsetup,notes:v('#f_n').trim()};
   if(!d.ticker||!(d.strike>0)||!DATE_RE.test(d.exp)||!(Number.isInteger(d.qty)&&d.qty>0)||!(d.entry>=0))return alert('Please fill ticker, strike (above 0), expiration, a whole number of contracts and cost (0 or more).');
   if(!(d.fees>=0))return alert('Fees can\'t be negative.');
   if(!DATE_RE.test(d.date))return alert('Please enter the buy date.');
@@ -441,7 +503,7 @@ function planImport(text,st,allow){
         if(d.time&&noTime){noTime.time=d.time;tm++;return R('time','Entry time '+d.time+' added to the matching trade you already have')}
         if(!d.time&&!allow.has(i)){dup++;return R('dup','Looks like a trade you already have: '+lbl)}
       }
-      st.trades.push({id:uid(),ticker:d.ticker,type:d.type,strike:d.strike,exp:d.exp,qty:d.qty,entry:d.price,date:d.date,time:d.time,tags:[],fees:d.fees,notes:'',plan:0,sells:[],_new:1});a++;
+      st.trades.push({id:uid(),ticker:d.ticker,type:d.type,strike:d.strike,exp:d.exp,qty:d.qty,entry:d.price,date:d.date,time:d.time,tags:[],fees:d.fees,notes:'',plan:0,setup:'',sells:[],_new:1});a++;
       return R('buy','New trade: '+lbl);
     }
     let left=d.qty;const ts=st.trades.filter(t=>same(t)&&calc(t).rem>0&&(!t.date||t.date<=d.date)).sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.time||'').localeCompare(y.time||''));
@@ -528,6 +590,8 @@ function loadSample(){
     T('t8','PLTR','call',60,'2026-11-21',3,0.07,0,'2026-11-19','',[[3,0.1,'2026-11-20',0]]),
     T('t9','MSFT','call',450,'2026-11-20',2,1.1,1.3,'2026-11-18','10:15',[],['Revenge'])
   ],notes:{},customTags:[],rules:{maxLoss:200,maxTrades:2}};
+  ['Breakout','Pullback','Breakout','Momentum','Reversal','Pullback','Breakout','Momentum','Reversal'].forEach((x,i)=>{if(S.trades[i])S.trades[i].setup=x});
+  {const sh=(d,o)=>{if(!d)return d;const x=new Date(d+'T12:00');x.setDate(x.getDate()+o);return ymd(x)};const off=Math.round((new Date(today()+'T12:00')-new Date('2026-11-24T12:00'))/864e5);if(off>0)S.trades.forEach(t=>{t.exp=sh(t.exp,off);t.date=sh(t.date,off);t.sells.forEach(x=>{x.date=sh(x.date,off)})})}
   loadErr='';save();cur=null;showBar();render();
 }
 if(DEV)document.title='Options Journal (TEST)';
