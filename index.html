@@ -518,6 +518,8 @@ const IMP_ICON={buy:'➕',sell:'➖',time:'⏱',skip:'↷',dup:'⚠',err:'✖'};
 function previewImport(){
   const text=$('#imp').value;
   if(!text.trim())return $('#imr').innerHTML='<div class="mut">Paste some lines first.</div>';
+  if(/^\s*\{/.test(text)){let o=null;try{o=JSON.parse(text.trim())}catch(e){}
+    if(o&&Array.isArray(o.trades))return $('#imr').innerHTML=`<div class="card"><b>This is a backup, not trade lines.</b><div class="mut" style="font-size:13px;margin-top:4px">It holds ${o.trades.length} trade${o.trades.length===1?'':'s'}. Restoring replaces everything in this journal with the backup, and you can undo it.</div><div class="acts"><button class="btn p" onclick="restoreFromImport()">Restore this backup</button><button class="btn" onclick="$('#imr').innerHTML=''">Cancel</button></div></div>`;}
   const p=planImport(text,JSON.parse(JSON.stringify(S)),impAllow);
   const rows=p.rows.map(r=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;font-size:13px${r.kind==='err'||r.kind==='dup'?';border-color:var(--dn)':''}"><div class="row"><span><b>${IMP_ICON[r.kind]} Line ${r.i+1}</b> ${esc(r.msg)}</span></div>${r.kind==='dup'?`<label style="margin:6px 0 0;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" style="width:auto" onchange="togDup(${r.i},this.checked)"> It's a separate fill. Import it anyway.</label>`:''}${r.kind==='err'?`<div class="mut" style="font-size:11px;margin-top:2px">${esc(r.line)}</div>`:''}</div>`).join('');
   const extra=[...impAllow].length?' (incl. '+impAllow.size+' you ticked)':'';
@@ -525,6 +527,7 @@ function previewImport(){
   const can=p.a||p.b||p.tm;
   $('#imr').innerHTML=sum+rows+`<div class="acts">${can?'<button class="btn p" onclick="confirmImport()">Confirm import</button>':''}<button class="btn" onclick="$(\'#imr\').innerHTML=\'\'">Cancel</button></div>`;
 }
+function restoreFromImport(){$('#rst').value=$('#imp').value;doRestore()}
 function togDup(i,on){on?impAllow.add(i):impAllow.delete(i);previewImport()}
 function confirmImport(){
   const text=$('#imp').value;

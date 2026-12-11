@@ -191,6 +191,15 @@ if (hasPreview) {
   check('#12 undo last import restores the journal', b3.run('JSON.stringify(S.trades)') === before, '');
 }
 
+// ---- A backup pasted into the import box is recognised and can be restored ----
+if (html.includes('function restoreFromImport')) {
+  const b = boot(new Map());
+  const bk = JSON.stringify({ trades: [T({ id: 'bk1', qty: 2, entry: 1, fees: 0, sells: [] })], notes: {}, rules: {} });
+  b.run(`$('#imp').value=${JSON.stringify(bk)};previewImport()`);
+  const shown = /This is a backup/.test(b.els['#imr'].innerHTML);
+  b.run('restoreFromImport()');
+  check('Backup pasted into import box is recognised and restores', shown && b.run('S.trades.length') === 1 && b.run('S.trades[0].id') === 'bk1', '');
+}
 // ---- Mistake-cost report ----
 if (html.includes('function mistakeCost')) {
   const S2 = (id, pnlSell, tags) => T({ id, qty: 1, entry: 1, fees: 0, tags, sells: [{ id: id + 's', qty: 1, price: 1 + pnlSell / 100, fees: 0, date: '2026-11-20' }] });
