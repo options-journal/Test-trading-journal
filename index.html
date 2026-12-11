@@ -399,9 +399,9 @@ function exportCSV(){
 function dataSheet(){
   sheet(`<h1>Import & backup</h1>
   <label>Paste trade lines from Claude (one per line)</label>
-  <textarea id="imp" rows="5" style="font-size:13px" placeholder="BUY, NVDA, 237.5, CALL, 2026-10-05, 15, 0.84, 0.60, 2026-10-05"></textarea>
+  <textarea id="imp" rows="5" style="font-size:13px" oninput="impAllow=new Set();$('#imr').innerHTML=''" placeholder="BUY, NVDA, 237.5, CALL, 2026-10-05, 15, 0.84, 0.60, 2026-10-05"></textarea>
   <div class="mut" style="font-size:12px;margin-top:4px">Order: action, ticker, strike, call/put, expiration, contracts, price, fees, date, time (optional, ET like 09:54). Sells attach to the matching open trade. A TIME line adds an entry time to a buy you already imported.</div>
-  <div class="acts"><button class="btn p" onclick="doImport()">Import</button></div><div id="imr" style="margin-top:8px"></div>
+  <div class="acts"><button class="btn p" onclick="previewImport()">Preview import</button>${hasUndoImport()?'<button class="btn" onclick="undoImport()">Undo last import</button>':''}</div><div id="imr" style="margin-top:8px"></div>
   <hr style="border:0;border-top:1px solid var(--bd);margin:18px 0">
   <b>Backup</b><div class="mut" style="font-size:12px">Save a backup file (to Files, iCloud Drive or email it to yourself), or copy it as text.${S.lastBackup?' Last backup: '+new Date(S.lastBackup).toLocaleDateString()+'.':''}</div>
   <div class="acts"><button class="btn p" onclick="downloadBackup()">Download backup file</button><button class="btn" onclick="copyBackup(this)">Copy backup</button></div><div id="cpy"></div>
@@ -409,35 +409,74 @@ function dataSheet(){
   <textarea id="rst" rows="3" style="font-size:12px"></textarea>
   <div class="acts"><button class="btn d" onclick="doRestore()">Restore</button>${hasUndo()?'<button class="btn" onclick="undoRestore()">Undo last restore</button>':''}<button class="btn" onclick="closeSheet()">Close</button></div>`);
 }
-function doImport(){
-  const lines=$('#imp').value.split('\n').map(l=>l.trim()).filter(Boolean);
-  const dre=/^\d{4}-\d\d-\d\d$/;let a=0,b=0,dup=0,tm=0;const err=[];
+// Import works in two steps: preview (on a copy, nothing saved) then confirm (saves, with an undo copy).
+let impAllow=new Set();
+const UNDO_IMP=K+'.before-import';
+function hasUndoImport(){try{return localStorage.getItem(UNDO_IMP)!=null}catch(e){return false}}
+function planImport(text,st,allow){
+  const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const dre=/^\d{4}-\d\d-\d\d$/,rows=[];let a=0,b=0,tm=0,dup=0,skip=0,err=0;
   lines.forEach((l,i)=>{
+    const R=(kind,msg)=>{rows.push({i,line:l,kind,msg});if(kind==='err')err++};
     const f=l.split(/[,|]/).map(x=>x.trim());
-    if(f.length<9)return err.push('Line '+(i+1)+': needs at least 9 fields');
+    if(f.length<9)return R('err','Needs at least 9 fields');
     const act=f[0].toLowerCase(),d={ticker:f[1].toUpperCase(),strike:parseFloat(f[2]),type:f[3].toLowerCase(),exp:f[4],qty:Number(f[5]),price:parseFloat(f[6]),fees:parseFloat(f[7])||0,date:f[8],time:(/^\d{1,2}:\d\d$/.test(f[9]||'')?pad(parseInt(f[9]))+':'+f[9].split(':')[1]:'')};
-    if(!/^(buy|sell|time)$/.test(act)||!/^(call|put)$/.test(d.type)||isNaN(d.strike)||!dre.test(d.exp)||!(d.qty>0)||isNaN(d.price)||!dre.test(d.date))return err.push('Line '+(i+1)+': couldn\'t read it');
-    if(!(d.strike>0)||!(d.price>=0)||!(d.fees>=0)||!Number.isInteger(d.qty))return err.push('Line '+(i+1)+': strike, price, fees or contracts out of range');
-    if(d.date>d.exp)return err.push('Line '+(i+1)+': date is after expiration');
+    if(!/^(buy|sell|time)$/.test(act)||!/^(call|put)$/.test(d.type)||isNaN(d.strike)||!dre.test(d.exp)||!(d.qty>0)||isNaN(d.price)||!dre.test(d.date))return R('err','Couldn\'t read this line');
+    if(!(d.strike>0)||!(d.price>=0)||!(d.fees>=0)||!Number.isInteger(d.qty))return R('err','Strike, price, fees or contracts out of range');
+    if(d.date>d.exp)return R('err','Date is after expiration');
+    const lbl=d.ticker+' $'+d.strike+' '+d.type.toUpperCase()+' '+d.qty+'x @ $'+d.price+' on '+d.date+(d.time?' '+d.time:'');
     const same=t=>t.ticker===d.ticker&&t.type===d.type&&t.strike===d.strike&&t.exp===d.exp;
     const mt=t=>same(t)&&t.qty===d.qty&&t.entry===d.price&&t.date===d.date;
     if(act==='time'){
-      if(!d.time)return err.push('Line '+(i+1)+': TIME needs a time like 09:54');
-      const ex=S.trades.find(mt);if(!ex)return err.push('Line '+(i+1)+': no matching buy for '+d.ticker+' $'+d.strike+' '+d.type);
-      ex.time=d.time;tm++;return;
+      if(!d.time)return R('err','TIME needs a time like 09:54');
+      const ex=st.trades.find(mt);if(!ex)return R('err','No matching buy for '+d.ticker+' $'+d.strike+' '+d.type);
+      ex.time=d.time;tm++;return R('time','Entry time '+d.time+' added to '+d.ticker+' $'+d.strike);
     }
     if(act==='buy'){
-      const ex=S.trades.find(mt);
-      if(ex){if(d.time&&!ex.time){ex.time=d.time;tm++}else dup++;return}
-      S.trades.push({id:uid(),ticker:d.ticker,type:d.type,strike:d.strike,exp:d.exp,qty:d.qty,entry:d.price,date:d.date,time:d.time,tags:[],fees:d.fees,notes:'',sells:[]});a++;
-    }else{
-      let left=d.qty;const ts=S.trades.filter(t=>same(t)&&calc(t).rem>0&&(!t.date||t.date<=d.date)).sort((x,y)=>(x.date||'').localeCompare(y.date||''));
-      if(ts.reduce((q,t)=>q+calc(t).rem,0)<left)return err.push('Line '+(i+1)+': no open '+d.ticker+' $'+d.strike+' '+d.type+' with '+left+' contracts left');
-      ts.forEach(t=>{if(left<=0)return;const n=Math.min(left,calc(t).rem);t.sells.push({id:uid(),qty:n,price:d.price,date:d.date,fees:d.fees*(n/d.qty)});left-=n});b++;
+      // Only compare with trades that existed before this paste: identical lines inside one paste are separate fills.
+      const old=st.trades.filter(t=>!t._new&&mt(t));
+      if(old.length){
+        if(d.time&&old.some(t=>t.time===d.time)){skip++;return R('skip','Already in your journal (same time). Skipped.')}
+        const noTime=old.find(t=>!t.time);
+        if(d.time&&noTime){noTime.time=d.time;tm++;return R('time','Entry time '+d.time+' added to the matching trade you already have')}
+        if(!d.time&&!allow.has(i)){dup++;return R('dup','Looks like a trade you already have: '+lbl)}
+      }
+      st.trades.push({id:uid(),ticker:d.ticker,type:d.type,strike:d.strike,exp:d.exp,qty:d.qty,entry:d.price,date:d.date,time:d.time,tags:[],fees:d.fees,notes:'',plan:0,sells:[],_new:1});a++;
+      return R('buy','New trade: '+lbl);
     }
+    let left=d.qty;const ts=st.trades.filter(t=>same(t)&&calc(t).rem>0&&(!t.date||t.date<=d.date)).sort((x,y)=>(x.date||'').localeCompare(y.date||'')||(x.time||'').localeCompare(y.time||''));
+    if(ts.reduce((q,t)=>q+calc(t).rem,0)<left)return R('err','No open '+d.ticker+' $'+d.strike+' '+d.type+' with '+left+' contracts left');
+    ts.forEach(t=>{if(left<=0)return;const n=Math.min(left,calc(t).rem);t.sells.push({id:uid(),qty:n,price:d.price,date:d.date,fees:r2(d.fees*(n/d.qty))});left-=n});b++;
+    return R('sell','Sale: '+lbl);
   });
-  save();render();
-  $('#imr').innerHTML='<div class="up">Added '+a+' trade(s), '+b+' sale(s)'+(dup?', skipped '+dup+' duplicate buy(s)':'')+(tm?', set time on '+tm+' trade(s)':'')+'</div>'+err.map(e=>'<div class="dn">'+esc(e)+'</div>').join('');
+  st.trades.forEach(t=>{delete t._new});
+  return{rows,a,b,tm,dup,skip,err};
+}
+const IMP_ICON={buy:'➕',sell:'➖',time:'⏱',skip:'↷',dup:'⚠',err:'✖'};
+function previewImport(){
+  const text=$('#imp').value;
+  if(!text.trim())return $('#imr').innerHTML='<div class="mut">Paste some lines first.</div>';
+  const p=planImport(text,JSON.parse(JSON.stringify(S)),impAllow);
+  const rows=p.rows.map(r=>`<div class="card" style="padding:8px 10px;margin-bottom:6px;font-size:13px${r.kind==='err'||r.kind==='dup'?';border-color:var(--dn)':''}"><div class="row"><span><b>${IMP_ICON[r.kind]} Line ${r.i+1}</b> ${esc(r.msg)}</span></div>${r.kind==='dup'?`<label style="margin:6px 0 0;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" style="width:auto" onchange="togDup(${r.i},this.checked)"> It's a separate fill. Import it anyway.</label>`:''}${r.kind==='err'?`<div class="mut" style="font-size:11px;margin-top:2px">${esc(r.line)}</div>`:''}</div>`).join('');
+  const extra=[...impAllow].length?' (incl. '+impAllow.size+' you ticked)':'';
+  const sum=`<div class="card"><b>Preview</b>. Nothing is saved yet.<div style="font-size:14px;margin-top:4px">${p.a} new trade${p.a===1?'':'s'}${extra} · ${p.b} sale${p.b===1?'':'s'} · ${p.tm} time${p.tm===1?'':'s'} added${p.skip?' · '+p.skip+' already imported':''}${p.dup?' · <span class="dn">'+p.dup+' possible duplicate'+(p.dup===1?'':'s')+'</span>':''}${p.err?' · <span class="dn">'+p.err+' error'+(p.err===1?'':'s')+'</span>':''}</div>${p.err?'<div class="mut" style="font-size:12px;margin-top:4px">Lines with errors are left out. Fix them and preview again, or import the rest.</div>':''}</div>`;
+  const can=p.a||p.b||p.tm;
+  $('#imr').innerHTML=sum+rows+`<div class="acts">${can?'<button class="btn p" onclick="confirmImport()">Confirm import</button>':''}<button class="btn" onclick="$(\'#imr\').innerHTML=\'\'">Cancel</button></div>`;
+}
+function togDup(i,on){on?impAllow.add(i):impAllow.delete(i);previewImport()}
+function confirmImport(){
+  const text=$('#imp').value;
+  try{const prev=localStorage.getItem(K);localStorage.setItem(UNDO_IMP,prev==null?JSON.stringify({trades:[]}):prev)}catch(e){if(!confirm('Could not keep an undo copy. Import anyway?'))return}
+  const p=planImport(text,S,impAllow);
+  if(!save())return;
+  impAllow=new Set();$('#imp').value='';render();
+  $('#imr').innerHTML='<div class="card up"><b>Imported:</b> '+p.a+' trade(s), '+p.b+' sale(s)'+(p.tm?', time on '+p.tm+' trade(s)':'')+(p.dup?'. Skipped '+p.dup+' possible duplicate(s)':'')+'.<div class="acts"><button class="btn" onclick="undoImport()">Undo this import</button></div></div>';
+}
+function undoImport(){
+  let r={ok:false};try{r=normalize(JSON.parse(localStorage.getItem(UNDO_IMP)),false)}catch(e){}
+  if(!r.ok)return alert('The undo copy could not be read.');
+  if(!confirm('Undo the last import? Your journal goes back to how it was just before it ('+r.data.trades.length+' trades). Any changes made after that import are undone too.'))return;
+  S=r.data;loadErr='';if(save()){try{localStorage.removeItem(UNDO_IMP)}catch(e){}cur=null;closeSheet();showBar();render()}
 }
 function markBackup(){S.lastBackup=Date.now();save()}
 function downloadBackup(){
