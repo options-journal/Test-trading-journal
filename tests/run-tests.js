@@ -232,6 +232,16 @@ if (html.includes('function robinhoodToLines')) {
   const pn = b.run('S.trades.map(t=>[t.ticker,calc(t).closed,r2(calc(t).pnl)])');
   const spy = pn.find((x) => x[0] === 'SPY'), qqq = pn.find((x) => x[0] === 'QQQ');
   check('Robinhood import end to end: SPY -$841.00, QQQ expired -$150.12', spy && spy[1] && spy[2] === -841 && qqq && qqq[1] && qqq[2] === -150.12, JSON.stringify(pn));
+  const fills = ['"Activity Date","Process Date","Settle Date","Instrument","Description","Trans Code","Quantity","Price","Amount"',
+    '"12/8/2026","12/8/2026","12/9/2026","QQQ","QQQ 12/8/2026 Put $644.00","STC","20","$1.55","$3,099.52"',
+    '"12/8/2026","12/8/2026","12/9/2026","QQQ","QQQ 12/8/2026 Put $644.00","BTO","2","$1.53","($306.04)"',
+    '"12/8/2026","12/8/2026","12/9/2026","QQQ","QQQ 12/8/2026 Put $644.00","BTO","18","$1.53","($2,754.72)"',
+    '"12/2/2026","12/2/2026","12/3/2026","SPY","SPY 12/2/2026 Call $742.00","STC","1","$1.00","$99.97"',
+    '"12/2/2026","12/2/2026","12/3/2026","SPY","SPY 12/2/2026 Call $742.00","BTO","1","$0.90","($90.02)"'].join('\n');
+  const m1 = b.run(`robinhoodToLines(${JSON.stringify(fills)})`);
+  check('Robinhood: partial fills of one order merge into one buy', m1.lines.length === 4 && m1.lines.includes('BUY, QQQ, 644, PUT, 2026-12-08, 20, 1.53, 0.76, 2026-12-08'), JSON.stringify(m1.lines));
+  const m2 = b.run(`robinhoodToLines(${JSON.stringify(fills)}, new Set(['2026-12-02']))`);
+  check('Robinhood: days already in the journal are skipped', m2.lines.length === 2 && m2.skipped.days === 1 && m2.lines.every(l => !l.includes('SPY')), JSON.stringify(m2.skipped));
   const bad = b.run(`robinhoodToLines('a,b\\n1,2')`);
   check('Robinhood import: wrong file explained', !!bad.err, '');
 }

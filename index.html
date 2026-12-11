@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Options Journal</title>
+<title>TradeLeak</title>
 <style>
 :root { --bg: #f4f5f7; --card: #fff; --tx: #14171c; --mut: #6b7280; --bd: #e3e6ea; --ac: #2563eb; --up: #0f9d58; --dn: #d93025; box-sizing: border-box; padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); }
 @media (prefers-color-scheme: dark) {
@@ -253,13 +253,14 @@ function guardCard(forForm){
 function parseCSV(text){const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()!==''))}
 const csvNum=s=>{s=String(s||'').trim();const neg=/^\(.*\)$/.test(s)||/^-/.test(s);const v=parseFloat(s.replace(/[^0-9.]/g,''));return isNaN(v)?NaN:(neg?-v:v)};
 const mdy=s=>{const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+pad(+m[1])+'-'+pad(+m[2]):''};
-function robinhoodToLines(text){
+function robinhoodToLines(text,skip){
   const rows=parseCSV(text.replace(/^﻿/,''));if(!rows.length)return{err:'The file is empty.'};
   const h=rows[0].map(x=>x.trim().toLowerCase()),col=n=>h.indexOf(n);
   const ci={date:col('activity date'),desc:col('description'),code:col('trans code'),qty:col('quantity'),price:col('price'),amt:col('amount')};
   if(ci.date<0||ci.desc<0||ci.code<0||ci.qty<0)return{err:'This doesn\'t look like a Robinhood account activity report (it needs columns like Activity Date, Description, Trans Code and Quantity).'};
   const out=[],sk={short:0,other:0};let opt=0;
-  rows.slice(1).forEach(r=>{
+  const skipped={days:new Set(),rows:0};
+  rows.slice(1).reverse().forEach(r=>{
     const code=String(r[ci.code]||'').trim().toUpperCase(),desc=String(r[ci.desc]||'').replace(/\s+/g,' ').trim();
     const m=desc.match(/([A-Z][A-Z.]{0,6})\s+(\d{1,2}\/\d{1,2}\/\d{4})\s+(Call|Put)\s+\$?([\d,]+(?:\.\d+)?)/i);
     if(!m)return; // stock trades, dividends, transfers...
@@ -268,25 +269,35 @@ function robinhoodToLines(text){
     const date=mdy(r[ci.date]),exp=mdy(m[2]),qty=Math.abs(csvNum(r[ci.qty])),price=Math.abs(csvNum(ci.price<0?'':r[ci.price])),amt=ci.amt<0?NaN:csvNum(r[ci.amt]);
     const tk=m[1].toUpperCase(),ty=m[3].toUpperCase(),strike=parseFloat(m[4].replace(/,/g,''));
     if(!date||!exp||!(qty>0)){sk.other++;return}
-    const L=(a,pr,fee,d,o)=>out.push({d,o,line:[a,tk,strike,ty,exp,qty,pr,fee,d].join(', ')});
+    if(skip&&skip.has(date)){skipped.days.add(date);skipped.rows++;return}
+    const L=(a,pr,fee,d,o)=>{const k=[a,tk,strike,ty,exp,pr,d].join('|'),last=out[out.length-1];
+      // One order filled in pieces shows up as back-to-back rows at the same price: merge buys into one trade.
+      if(a==='BUY'&&last&&last.k===k){last.q+=qty;last.f=r2(last.f+fee)}else out.push({d,o,k,a,tk,strike,ty,exp,q:qty,pr,f:fee})};
     if(code==='BTO'&&price>=0)L('BUY',price,isNaN(amt)?0:Math.max(0,r2(Math.abs(amt)-qty*price*100)),date,0);
     else if(code==='STC'&&price>=0)L('SELL',price,isNaN(amt)?0:Math.max(0,r2(qty*price*100-amt)),date,1);
     else if(code==='OEXP'){const d=date>exp?exp:date;L('SELL',0,0,d,2)}
     else sk.other++;
   });
-  out.sort((a,b)=>a.d.localeCompare(b.d)||a.o-b.o);
-  return{lines:out.map(x=>x.line),sk,opt};
+  out.forEach((x,i)=>x.i=i);out.sort((a,b)=>a.d.localeCompare(b.d)||a.i-b.i);
+  return{lines:out.map(x=>[x.a,x.tk,x.strike,x.ty,x.exp,x.q,x.pr,x.f,x.d].join(', ')),sk,opt,skipped:{days:skipped.days.size,rows:skipped.rows}};
+}
+let rhText='',rhSkip=true;
+const journalDays=()=>{const d=new Set();S.trades.forEach(t=>{if(t.date)d.add(t.date);t.sells.forEach(x=>d.add(x.date))});return d};
+function rhRun(){
+    const r=robinhoodToLines(rhText,rhSkip?journalDays():null);
+    if(r.err){$('#imr').innerHTML='<div class="card dn">'+esc(r.err)+'</div>';return}
+    if(!r.lines.length){$('#imp').value='';$('#imr').innerHTML=r.skipped.days?'<div class="card">Nothing new to import: every day in this report is already in your journal.</div>':'<div class="card">No options buys, sells or expirations found in this report.'+(r.sk.short?' '+r.sk.short+' short-option row(s) were skipped (not supported yet).':'')+'</div>';if(r.skipped.days)rhNote(r);return}
+    $('#imp').value=r.lines.join('\n');impAllow=new Set();previewImport();
+    rhNote(r);
+}
+function rhNote(r){
+    const jd=journalDays().size;
+    $('#imr').insertAdjacentHTML('afterbegin',`<div class="card" style="font-size:13px"><b>Robinhood report read (beta).</b> ${r.lines.length} line${r.lines.length===1?'':'s'} ready below (orders filled in pieces are merged into one trade).${r.skipped.days?' Skipped '+r.skipped.days+' day'+(r.skipped.days===1?'':'s')+' you already have in your journal.':''}${r.sk.short?' '+r.sk.short+' short-option row(s) skipped (selling options isn\'t supported yet).':''}${r.sk.other?' '+r.sk.other+' row(s) couldn\'t be read.':''}${jd?`<label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;color:var(--tx)"><input type="checkbox" style="width:auto" ${rhSkip?'checked':''} onchange="rhSkip=this.checked;rhRun()"> Skip days already in my journal (recommended)</label>`:''} Check the preview, then confirm.</div>`);
 }
 function rhFile(inp){
   const f=inp.files&&inp.files[0];if(!f)return;
   const rd=new FileReader();
-  rd.onload=()=>{
-    const r=robinhoodToLines(String(rd.result||''));
-    if(r.err){$('#imr').innerHTML='<div class="card dn">'+esc(r.err)+'</div>';return}
-    if(!r.lines.length){$('#imr').innerHTML='<div class="card">No options buys, sells or expirations found in this report.'+(r.sk.short?' '+r.sk.short+' short-option row(s) were skipped (not supported yet).':'')+'</div>';return}
-    $('#imp').value=r.lines.join('\n');impAllow=new Set();previewImport();
-    $('#imr').insertAdjacentHTML('afterbegin',`<div class="card" style="font-size:13px"><b>Robinhood report read (beta).</b> ${r.lines.length} options row${r.lines.length===1?'':'s'} turned into import lines below.${r.sk.short?' '+r.sk.short+' short-option row(s) skipped (selling options isn\'t supported yet).':''}${r.sk.other?' '+r.sk.other+' row(s) couldn\'t be read.':''} Check the preview, then confirm.</div>`);
-  };
+  rd.onload=()=>{rhText=String(rd.result||'');rhSkip=true;rhRun()};
   rd.readAsText(f);inp.value='';
 }
 function vsw(){return `<div class="vsw">${[['trades','Trades'],['cal','Calendar'],['stats','Stats']].map(([v,l])=>`<button class="tab ${view===v?'on':''}" onclick="view='${v}';render()">${l}</button>`).join('')}</div>`}
@@ -300,7 +311,7 @@ function calView(){
   for(let d=1;d<=dim;d++){const k=pre+pad(d),e=map[k],c=cnt[k]||0,rb=ruleBreak(k,di).length;mtr+=c;if(rb)rbm++;if(e){mt+=e.pnl;if(e.pnl>0)wd++;else if(e.pnl<0)ld++}
     cells+=`<div class="day ${e?(e.pnl>0?'gu':e.pnl<0?'gd':''):''} ${sel===k?'sel':''}" onclick="sel=sel==='${k}'?null:'${k}';render()"><div class="top"><span class="mut">${d}${hn(k)?'<i class="nd">●</i>':''}</span><span>${rb?'<i class="wn">!</i>':''}${c?`<span class="cnt">${c}</span>`:''}</span></div>${e?`<b class="${cls(e.pnl)}">${cmp(e.pnl)}</b>`:''}</div>`}
   const e=sel&&map[sel];
-  return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
+  return `<h1>TradeLeak <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
   <div class="row" style="margin-bottom:8px"><button class="btn" onclick="mv(-1)">‹</button><b>${new Date(y,m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="btn" onclick="mv(1)">›</button></div>
   <div class="card row"><div><div class="k">Month P&L · ${mtr} trade${mtr===1?'':'s'}</div><div class="v ${cls(mt)}">${money(mt)}</div></div><div style="text-align:right"><div class="k">Green / red days</div><div class="v"><span class="up">${wd}</span> / <span class="dn">${ld}</span></div>${(RULES().maxLoss||RULES().maxTrades)?`<div class="k dn">${rbm} rule-break day${rbm===1?'':'s'}</div>`:''}</div></div>
   <div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
@@ -361,7 +372,7 @@ function statsView(){
   if(hasR){disc+=dcard('Days within your rules',gd(k=>!ruleBreak(k,di).length))+dcard('Days you broke a rule',gd(k=>ruleBreak(k,di).length>0))}
   if(r.goal)disc+=dcard('Days you hit your goal',gd(k=>(di.pnl[k]||0)>=r.goal));
   if(anyF)disc+=dcard('Days you followed your plan',gd(k=>noteOf(k).followed===1))+dcard('Days you broke your plan',gd(k=>noteOf(k).followed===-1));
-  return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
+  return `<h1>TradeLeak <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
   <div class="card"><div class="row"><b>Rules & goals</b><button class="btn" onclick="rulesForm()">Edit</button></div><div class="mut" style="font-size:13px;margin-top:6px">${rtxt}</div></div>
   ${costSec()}
   <div class="sec">Time of day <span class="mut" style="font-weight:400;font-size:12px">(closed trades, by entry time ET)</span></div>
@@ -392,7 +403,7 @@ function home(){
   let list=all.filter(x=>flt==='all'||(flt==='open'?!x.c.closed:x.c.closed)).sort((a,b)=>(b.t.date||'').localeCompare(a.t.date||''));
   if(view==='cal')return calView();if(view==='stats')return statsView();
   const ap=a=>a.length?a.reduce((q,x)=>q+x.c.pct,0)/a.length:null,pf=n=>n==null?'–':(n>0?'+':'')+n.toFixed(1)+'%';
-  return `<h1>Options Journal <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
+  return `<h1>TradeLeak <span style="display:flex;gap:6px"><button class="btn" onclick="dataSheet()">Import</button><button class="btn" onclick="exportCSV()">CSV</button></span></h1>${vsw()}
   <div class="grid">
    <div class="card"><div class="k">Realized P&L</div><div class="v ${cls(total)}">${money(total)}</div></div>
    <div class="card"><div class="k">Win rate (${closed.length} closed${even.length?', '+even.length+' even':''})</div><div class="v">${wr}</div></div>
@@ -651,7 +662,7 @@ function loadSample(){
   {const sh=(d,o)=>{if(!d)return d;const x=new Date(d+'T12:00');x.setDate(x.getDate()+o);return ymd(x)};const off=Math.round((new Date(today()+'T12:00')-new Date('2026-11-24T12:00'))/864e5);if(off>0)S.trades.forEach(t=>{t.exp=sh(t.exp,off);t.date=sh(t.date,off);t.sells.forEach(x=>{x.date=sh(x.date,off)})})}
   loadErr='';save();cur=null;showBar();render();
 }
-if(DEV)document.title='Options Journal (TEST)';
+if(DEV)document.title='TradeLeak (TEST)';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 showBar();render();
 </script>
