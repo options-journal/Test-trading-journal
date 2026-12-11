@@ -53,14 +53,14 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 <div class="wrap">
   <header class="top">
     <div class="logo">Trade<span>Leak</span></div>
-    <a class="btn ghost" href="#join">Join the beta</a>
+    <a class="btn ghost" href="#join" data-tally>Join the beta</a>
   </header>
 
   <div class="hero">
     <div>
       <h1>See what your trading mistakes <em>cost you</em>.</h1>
       <p class="lead">The 20-second options journal for your phone. Log the trade right after you close it, tag what went wrong, and see in dollars which habits are draining your account.</p>
-      <a class="btn" href="#join">Join the free beta</a>
+      <a class="btn" href="#join" data-tally>Join the free beta</a>
       <p class="small">Free during the beta. No broker login. Your trades stay on your phone.</p>
     </div>
     <figure class="phone">
@@ -127,10 +127,11 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 </section>
 
 <script>
-{ const TALLY_URL = ''; // e.g. https://tally.so/r/abc123
+{ const TALLY_URL = 'https://tally.so/r/9NdWKG'; // e.g. https://tally.so/r/abc123
   if (/^https:\/\/tally\.so\//.test(TALLY_URL)) {
     const b = document.getElementById('joinBtn'); b.href = TALLY_URL; b.hidden = false;
     document.getElementById('joinNote').hidden = false; document.getElementById('joinSoon').hidden = true;
+    document.querySelectorAll('[data-tally]').forEach(a => { a.href = TALLY_URL; a.target = '_blank'; a.rel = 'noopener'; });
   } }
 </script>
 <div class="wrap">
