@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Options Journal: see what your trading mistakes cost</title>
+<meta name="description" content="The 20-second options journal for your phone. Tag what went wrong and see, in dollars, which habits are costing you.">
+<style>
+/* VOICE: plain, honest, trader-to-trader. IDEA: a trade ticket / P&L slip. PICTURE: the real cost report on a phone.
+   COLOUR: near-black ground, loss red as the accent, profit green sparingly. TYPE: system UI, heavy headlines. LAYOUT: one column on phones, two from 860px. */
+:root{--bg:#0d0f12;--card:#171a20;--line:#262b33;--ink:#eef0f3;--mut:#9aa3b1;--red:#ff5a4e;--green:#34c77b;--blue:#5b8cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,18px)}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.logo{font-weight:800;letter-spacing:-.01em}.logo span{color:var(--red)}
+.btn{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:12px;border:0;font-size:17px;min-height:48px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:center;padding:28px 0 56px}
+@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr;padding:48px 0 80px}}
+h1{font-size:clamp(36px,6vw,58px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--red)}
+.lead{font-size:clamp(18px,2.2vw,21px);color:#c9ced6;margin:0 0 26px;max-width:34em}
+.small{font-size:14px;color:var(--mut);margin-top:12px}
+.phone{justify-self:center;margin:0;width:min(340px,86vw);border-radius:38px;padding:12px;background:#000;border:1px solid #2c3139;box-shadow:0 30px 80px rgba(255,90,78,.18),0 10px 30px rgba(0,0,0,.6)}
+.phone img{display:block;width:100%;height:auto;border-radius:28px}
+.phone figcaption{font-size:12px;color:var(--mut);text-align:center;padding-top:8px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 28px;max-width:40em}
+.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step b{display:block;font-size:19px;margin-bottom:6px}
+.step .n{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;background:#2a1513;color:var(--red);font-weight:800;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid #5a2622;color:#ffb3ad}
+.list{display:grid;gap:12px;padding:0;margin:0;list-style:none;max-width:44em}
+.list li{padding-left:28px;position:relative}
+.list li::before{content:"";position:absolute;left:0;top:.55em;width:12px;height:12px;border-radius:3px;background:var(--green)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px;max-width:44em}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+details p{margin:10px 0 0;color:#c9ced6}
+.join{background:linear-gradient(180deg,#1a0f0e,var(--bg));border-top:1px solid #3a1d1a}
+.formbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:560px}
+.placeholder{border:1px dashed #5a2622;border-radius:12px;padding:18px;color:#ffb3ad;font-size:15px}
+footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.phone{animation:rise .7s ease-out both}@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">Options<span>Journal</span></div>
+    <a class="btn ghost" href="#join">Join the beta</a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>See what your trading mistakes <em>cost you</em>.</h1>
+      <p class="lead">The 20-second options journal for your phone. Log the trade right after you close it, tag what went wrong, and see in dollars which habits are draining your account.</p>
+      <a class="btn" href="#join">Join the free beta</a>
+      <p class="small">Free during the beta. No broker login. Your trades stay on your phone.</p>
+    </div>
+    <figure class="phone">
+      <img src="cost-report.png" alt="The app's 'What your mistakes cost' report: mistakes cost you about $260, FOMO about $249, Held too long about $11" width="780" height="805">
+      <figcaption>The real app, shown with sample trades</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Most journals show your P&amp;L. This one shows why.</h2>
+    <p class="sub">You already know you lost money. The useful question is which habit did it, and how much it is costing you every week.</p>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><b>Log it in 20 seconds</b>Calls and puts, partial exits, fees and expired-worthless contracts, all from your phone. Or paste a batch of trades at once.</div>
+      <div class="step"><span class="n">2</span><b>Tag what went wrong</b>One tap while it is still fresh.<div class="chips"><span class="chip">FOMO</span><span class="chip">Revenge</span><span class="chip">Oversized</span><span class="chip">Chased</span><span class="chip">Early exit</span><span class="chip">Held too long</span></div></div>
+      <div class="step"><span class="n">3</span><b>See the cost in dollars</b>Each mistake is compared with your clean trades, so you see exactly what FOMO or revenge trading cost you this week, this month and all time.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Built for options traders who trade from their phone</h2>
+    <p class="sub">Especially if you buy short-dated calls and puts and know your biggest problem is discipline, not information.</p>
+    <ul class="list">
+      <li><b>Discipline built in:</b> daily loss and trade limits, plan followed or broken, and red flags on the calendar when you break a rule.</li>
+      <li><b>A weekly check-in:</b> your P&amp;L, % clean trades, rule-break days and your biggest leak, every week.</li>
+      <li><b>Setups that pay:</b> see which kinds of trades (breakouts, pullbacks, reversals) actually make you money.</li>
+      <li><b>Private by default:</b> no account, no broker connection. Back up to a file whenever you like.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Built by an options trader</h2>
+    <p class="sub">I built this journal for my own trading because the tools I tried were built for stocks and futures, cost $30 to $100 a month, and buried the one thing I needed to know: what my mistakes were costing me. Now I am opening it up to a small group of traders to shape what comes next.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Is it free?</summary><p>Yes, during the beta. Beta members will get a founding-member price if a paid version launches.</p></details>
+    <details><summary>Does it connect to my broker?</summary><p>Not yet. You log trades by hand in a few taps, or paste several at once. Tell us your broker when you join so we know which imports to build first.</p></details>
+    <details><summary>iPhone or Android?</summary><p>Both. It runs in your phone's browser, and you can add it to your Home Screen like an app.</p></details>
+    <details><summary>Does it handle spreads or selling options?</summary><p>Not yet. Today it is built for buying calls and puts. If you trade spreads or sell premium, say so when you join.</p></details>
+    <details><summary>Where is my data stored?</summary><p>On your own phone. Nothing is uploaded, and you can download a backup file at any time.</p></details>
+  </div>
+</section>
+
+<section class="join" id="join">
+  <div class="wrap">
+    <h2>Join the free beta</h2>
+    <p class="sub">Leave your email and answer three quick questions. We will send you the beta link and nothing else.</p>
+    <div class="formbox">
+      <!-- WAITLIST FORM: Tally embed goes here once approved. -->
+      <div class="placeholder">Waitlist form coming soon. It will be connected once the form service is approved.</div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>Options Journal, from Disciplined Trader Co. Not financial advice. Trading options involves risk of loss.</footer>
+</div>
+</body>
+</html>
