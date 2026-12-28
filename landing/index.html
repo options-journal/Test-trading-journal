@@ -44,6 +44,13 @@ details p{margin:10px 0 0;color:#c9ced6}
 .join{background:linear-gradient(180deg,#1a0f0e,var(--bg));border-top:1px solid #3a1d1a}
 .formbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:560px}
 .placeholder{border:1px dashed #5a2622;border-radius:12px;padding:18px;color:#ffb3ad;font-size:15px}
+.plans{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));max-width:760px}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.plan.pro{border-color:#5a2622;box-shadow:0 10px 40px rgba(255,90,78,.12)}
+.plan h3{margin:0 0 4px;font-size:20px}
+.price{font-size:40px;font-weight:800;letter-spacing:-.02em}.price span{font-size:16px;color:var(--mut);font-weight:500}
+.plan ul{padding-left:18px;margin:12px 0 18px;color:#c9ced6}
+.plan li{margin:4px 0}
 footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.phone{animation:rise .7s ease-out both}@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}}
@@ -102,10 +109,46 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
   </div>
 </section>
 
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <p class="sub">Start free and keep every trade you log. Upgrade when you want the full picture of what your mistakes cost.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>Free</h3>
+        <div class="price">$0 <span>forever</span></div>
+        <ul>
+          <li>Unlimited trades, partial exits and notes</li>
+          <li>Calendar and basic stats</li>
+          <li>Mistake tags and your total mistake cost</li>
+          <li>CSV export, backup and restore</li>
+        </ul>
+        <a class="btn ghost" href="#join" data-tally data-app>Start free</a>
+      </div>
+      <div class="plan pro">
+        <h3>Pro</h3>
+        <div class="price">$9 <span>a month</span></div>
+        <div class="small" style="margin-top:2px">or $79 a year (save 27%)</div>
+        <ul>
+          <li>Everything in Free</li>
+          <li>Full mistake-cost report: which habit costs the most</li>
+          <li>Stats by setup</li>
+          <li>Robinhood report import</li>
+          <li>Daily loss and trade limits with a warning before you trade</li>
+          <li>Weekly check-in card</li>
+        </ul>
+        <a class="btn" href="#join" data-tally data-checkout>Start 14-day free trial</a>
+        <p class="small">Cancel any time. Beta members get a founding price of $49 a year.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
     <h2>Questions</h2>
-    <details><summary>Is it free?</summary><p>Yes, during the beta. Beta members will get a founding-member price if a paid version launches.</p></details>
+    <details><summary>Is it free?</summary><p>There is a free plan you can keep forever. Pro is $9 a month or $79 a year, with a 14-day free trial. Beta members get a founding price of $49 a year for as long as they stay subscribed.</p></details>
+    <details><summary>How do I cancel?</summary><p>Any time, from the link in your receipt email. You keep Pro until the end of the period you paid for, then the app goes back to Free. Your trades are never deleted.</p></details>
     <details><summary>Does it connect to my broker?</summary><p>No login needed. Robinhood traders can import Robinhood's own trade report in a few taps, and days you already logged are skipped. For other brokers, log trades by hand in a few taps or paste several at once. Tell us your broker when you join so we know which import to build next.</p></details>
     <details><summary>iPhone or Android?</summary><p>Both. It runs in your phone's browser, and you can add it to your Home Screen like an app.</p></details>
     <details><summary>Does it handle spreads or selling options?</summary><p>Not yet. Today it is built for buying calls and puts. If you trade spreads or sell premium, say so when you join.</p></details>
@@ -127,6 +170,10 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 </section>
 
 <script>
+// LAUNCH: set CHECKOUT_URL to the Polar checkout link and APP_URL to the paid app. Until then those buttons fall back to the waitlist.
+{ const CHECKOUT_URL = '', APP_URL = '';
+  document.querySelectorAll('[data-checkout]').forEach(a => { if (/^https:\/\//.test(CHECKOUT_URL)) { a.href = CHECKOUT_URL; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('data-tally'); } });
+  document.querySelectorAll('[data-app]').forEach(a => { if (/^https:\/\//.test(APP_URL)) { a.href = APP_URL; a.removeAttribute('data-tally'); } }); }
 { const TALLY_URL = 'https://tally.so/r/9NdWKG'; // e.g. https://tally.so/r/abc123
   if (/^https:\/\/tally\.so\//.test(TALLY_URL)) {
     const b = document.getElementById('joinBtn'); b.href = TALLY_URL; b.hidden = false;
