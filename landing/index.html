@@ -171,8 +171,8 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 </section>
 
 <script>
-// LAUNCH: set CHECKOUT_URL to the Polar checkout link and APP_URL to the paid app. Until then those buttons fall back to the waitlist.
-{ const CHECKOUT_URL = '', APP_URL = '';
+// LAUNCH: CHECKOUT_URL is the Polar checkout link; set APP_URL to the paid app's Cloudflare address. Until APP_URL is set, the trial button falls back to the waitlist.
+{ const CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_pls2dhoWdKqhNENkQ0ZrBMUs4R3s8ztprVrCG1xZTdS', APP_URL = '';
   document.querySelectorAll('[data-checkout]').forEach(a => { if (/^https:\/\//.test(CHECKOUT_URL)) { a.href = CHECKOUT_URL; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('data-tally'); } });
   document.querySelectorAll('[data-app]').forEach(a => { if (/^https:\/\//.test(APP_URL)) { a.href = APP_URL; a.removeAttribute('data-tally'); } }); }
 { const TALLY_URL = 'https://tally.so/r/9NdWKG'; // e.g. https://tally.so/r/abc123
