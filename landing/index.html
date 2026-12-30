@@ -139,7 +139,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
           <li>Weekly check-in card</li>
         </ul>
         <a class="btn" href="#start" data-app>Try Plus free for 14 days</a>
-        <p class="small">No card needed for the trial. Ready to keep Plus? <a href="#pricing" data-checkout>Subscribe</a> through our checkout, run by Polar, and cancel any time. Paid plans are opening soon; the free plan and the trial work today. Founding members: the first 50 subscribers pay $9 a month or $79 a year, locked in for as long as they stay subscribed.</p>
+        <p class="small">No card needed for the trial. Ready to keep Plus? <a href="#pricing" data-checkout>Subscribe</a> through Gumroad&rsquo;s secure checkout and cancel any time. Your license key arrives on your receipt and in your Gumroad library. Founding members: the first 50 subscribers pay $9.50 a month or $79.50 a year, locked in for as long as they stay subscribed. Use code <b>FOUNDERS</b> at checkout.</p>
       </div>
     </div>
   </div>
@@ -148,7 +148,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 <section>
   <div class="wrap">
     <h2>Questions</h2>
-    <details><summary>Is it free?</summary><p>There is a free plan you can keep forever. Plus is $19 a month or $159 a year, and every new user gets 14 days of Plus free with no card. The first 50 subscribers are founding members and pay $9 a month or $79 a year for as long as they stay subscribed.</p></details>
+    <details><summary>Is it free?</summary><p>There is a free plan you can keep forever. Plus is $19 a month or $159 a year, and every new user gets 14 days of Plus free with no card. The first 50 subscribers are founding members and pay $9.50 a month or $79.50 a year for as long as they stay subscribed.</p></details>
     <details><summary>How do I cancel?</summary><p>Any time, from the link in your receipt email. You keep Plus until the end of the period you paid for, then the app goes back to Free. Your trades are never deleted.</p></details>
     <details><summary>Does it connect to my broker?</summary><p>No login needed. Robinhood traders can import Robinhood's own trade report in a few taps, and days you already logged are skipped. Other brokers: export your trade history as CSV and match the columns once. Imports bring in options; add plain stock trades with the + button for now.</p></details>
     <details><summary>iPhone or Android?</summary><p>Both. It runs in your phone's browser, and you can add it to your Home Screen like an app.</p></details>
@@ -168,8 +168,8 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 </section>
 
 <script>
-// LAUNCH: CHECKOUT_URL is the Polar checkout link; APP_URL is the app on Cloudflare.
-{ const CHECKOUT_URL = 'https://buy.polar.sh/polar_cl_pls2dhoWdKqhNENkQ0ZrBMUs4R3s8ztprVrCG1xZTdS', APP_URL = 'https://tradeleak.gulfcoastgrowthstudio.workers.dev/';
+// LAUNCH: CHECKOUT_URL is the Gumroad product page; APP_URL is the app on Cloudflare.
+{ const CHECKOUT_URL = 'https://optionsjournalco.gumroad.com/l/ifbtg', APP_URL = 'https://tradeleak.gulfcoastgrowthstudio.workers.dev/';
   document.querySelectorAll('[data-checkout]').forEach(a => { if (/^https:\/\//.test(CHECKOUT_URL)) { a.href = CHECKOUT_URL; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('data-tally'); } });
   document.querySelectorAll('[data-app]').forEach(a => { if (/^https:\/\//.test(APP_URL)) { a.href = APP_URL; a.removeAttribute('data-tally'); } }); }
 </script>
