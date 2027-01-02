@@ -2,167 +2,172 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TradeLeak: see what your trading mistakes cost</title>
-<meta name="description" content="The 20-second options journal for your phone. Tag what went wrong and see, in dollars, which habits are costing you.">
-<style>
-/* VOICE: plain, honest, trader-to-trader. IDEA: a trade ticket / P&L slip. PICTURE: the real cost report on a phone.
-   COLOUR: near-black ground, loss red as the accent, profit green sparingly. TYPE: system UI, heavy headlines. LAYOUT: one column on phones, two from 860px. */
-:root{--bg:#0d0f12;--card:#171a20;--line:#262b33;--ink:#eef0f3;--mut:#9aa3b1;--red:#ff5a4e;--green:#34c77b;--blue:#5b8cff}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-a{color:var(--blue)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,18px)}
-header.top{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
-.logo{font-weight:800;letter-spacing:-.01em}.logo span{color:var(--red)}
-.btn{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:12px;border:0;font-size:17px;min-height:48px}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;align-items:center;padding:28px 0 56px}
-@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr;padding:48px 0 80px}}
-h1{font-size:clamp(36px,6vw,58px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
-h1 em{font-style:normal;color:var(--red)}
-.lead{font-size:clamp(18px,2.2vw,21px);color:#c9ced6;margin:0 0 26px;max-width:34em}
-.small{font-size:14px;color:var(--mut);margin-top:12px}
-.phone{justify-self:center;margin:0;width:min(340px,86vw);border-radius:38px;padding:12px;background:#000;border:1px solid #2c3139;box-shadow:0 30px 80px rgba(255,90,78,.18),0 10px 30px rgba(0,0,0,.6)}
-.phone img{display:block;width:100%;height:auto;border-radius:28px}
-.phone figcaption{font-size:12px;color:var(--mut);text-align:center;padding-top:8px}
-section{padding:56px 0;border-top:1px solid var(--line)}
-h2{font-size:clamp(26px,3.6vw,36px);line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
-.sub{color:var(--mut);margin:0 0 28px;max-width:40em}
-.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
-.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.step b{display:block;font-size:19px;margin-bottom:6px}
-.step .n{display:inline-flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;background:#2a1513;color:var(--red);font-weight:800;margin-bottom:12px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.chip{font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid #5a2622;color:#ffb3ad}
-.list{display:grid;gap:12px;padding:0;margin:0;list-style:none;max-width:44em}
-.list li{padding-left:28px;position:relative}
-.list li::before{content:"";position:absolute;left:0;top:.55em;width:12px;height:12px;border-radius:3px;background:var(--green)}
-details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px;max-width:44em}
-summary{font-weight:700;cursor:pointer;min-height:28px}
-details p{margin:10px 0 0;color:#c9ced6}
-.join{background:linear-gradient(180deg,#1a0f0e,var(--bg));border-top:1px solid #3a1d1a}
-.formbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:560px}
-.placeholder{border:1px dashed #5a2622;border-radius:12px;padding:18px;color:#ffb3ad;font-size:15px}
-.plans{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));max-width:760px}
-.plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
-.plan.pro{border-color:#5a2622;box-shadow:0 10px 40px rgba(255,90,78,.12)}
-.plan h3{margin:0 0 4px;font-size:20px}
-.price{font-size:40px;font-weight:800;letter-spacing:-.02em}.price span{font-size:16px;color:var(--mut);font-weight:500}
-.plan ul{padding-left:18px;margin:12px 0 18px;color:#c9ced6}
-.plan li{margin:4px 0}
-footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-@media(prefers-reduced-motion:no-preference){.phone{animation:rise .7s ease-out both}@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}}
-</style>
+<meta name="description" content="A trading journal for your phone, for options and stock traders. Log the trade, tag what went wrong, and see in dollars which habits cost you.">
+<meta name="theme-color" content="#020915">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<meta property="og:title" content="TradeLeak: see what your trading mistakes cost">
+<meta property="og:description" content="A trading journal for your phone, for options and stock traders.">
+<meta property="og:image" content="https://options-journal.github.io/Test-trading-journal/landing/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="logo">Trade<span>Leak</span></div>
-    <a class="btn ghost" href="#start" data-app>Open the app</a>
+<div class="stage"><div class="wrap">
+  <header class="top"><a class="logo" href="./"><img src="img/icon.png" alt="" width="42" height="42"><b>Trade<span>Leak</span></b></a>
+    <nav class="links"><a href="#how">How it works</a><a href="#everything">Features</a><a href="#pricing">Pricing</a><a class="btn ghost" href="#start" data-app>Open the app</a></nav>
   </header>
-
   <div class="hero">
     <div>
-      <h1>See what your trading mistakes <em>cost you</em>.</h1>
-      <p class="lead">The 20-second options journal for your phone. Log the trade right after you close it, tag what went wrong, and see in dollars which habits are draining your account.</p>
-      <a class="btn" href="#start" data-app>Open TradeLeak</a> <a class="btn ghost" href="#pricing">See pricing</a>
+      <h1>See what your trading mistakes cost you.</h1>
+      <p class="lead">TradeLeak is a trading journal for your phone, for options and stock traders. Log the trade, tag what went wrong, and see in dollars which habits are draining your account.</p>
+      <div class="acts"><a class="btn" href="#start" data-app>Start free</a><a class="btn ghost" href="#pricing">See pricing</a></div>
       <p class="small">Free plan forever, plus 14 days of Plus with no card. No broker login. Your trades stay on your phone.</p>
     </div>
-    <figure class="phone">
-      <img src="cost-report.png" alt="The app's 'What your mistakes cost' report: mistakes cost you about $260, FOMO about $249, Held too long about $11" width="780" height="805">
-      <figcaption>The real app, shown with sample trades</figcaption>
-    </figure>
+    <div>
+      <div class="phones">
+        <figure class="phone a"><img src="img/main.webp" width="723" height="1565" alt="TradeLeak's main screen: mistakes cost you about $1,374, a chart with one candle for each trade, and the split by mistake, FOMO $576, Chased $330, Revenge $277, Oversized $113"></figure>
+        <figure class="phone b"><img src="img/calendar.webp" width="723" height="1565" alt="Calendar for December: winning days in green, losing days in red, a pink drop on days with a mistake"></figure>
+      </div>
+    </div>
   </div>
-</div>
+</div></div>
 
-<section>
+<section id="how">
   <div class="wrap">
-    <h2>Most journals show your P&amp;L. This one shows why.</h2>
-    <p class="sub">You already know you lost money. The useful question is which habit did it, and how much it is costing you every week.</p>
-    <div class="steps">
-      <div class="step"><span class="n">1</span><b>Log it in 20 seconds</b>Calls and puts you bought or sold, spreads, covered calls, assignments and plain stock trades, with partial exits, fees and expirations. Or import a Robinhood report or any broker&rsquo;s CSV.</div>
-      <div class="step"><span class="n">2</span><b>Tag what went wrong</b>One tap while it is still fresh.<div class="chips"><span class="chip">FOMO</span><span class="chip">Revenge</span><span class="chip">Oversized</span><span class="chip">Chased</span><span class="chip">Early exit</span><span class="chip">Held too long</span></div></div>
-      <div class="step"><span class="n">3</span><b>See the cost in dollars</b>Each mistake is compared with your clean trades, so you see exactly what FOMO or revenge trading cost you this week, this month and all time.</div>
+    <h2>Your P&amp;L says you lost. TradeLeak says which habit did it.</h2>
+    <p class="sub">Three steps, all on your phone. The screens on this page are the real app, filled with made-up trades.</p>
+    <div class="row">
+      <div>
+        <h3>Tag the trade while it is fresh</h3>
+        <p>One tap for what went wrong, one for whether you followed your plan. TradeLeak then compares that trade with your clean ones and tells you what the mistake cost.</p>
+        <div class="chips"><span>FOMO</span><span>Revenge</span><span>Oversized</span><span>Chased</span><span>Early exit</span><span>Held too long</span></div>
+        <p class="small">In this made-up trade, buying out of FOMO lost $370. A clean trade would have made about $93, so the mistake cost about $463.</p>
+      </div>
+      <div class="cut"><div><img src="img/mistake.webp" width="723" height="1565" alt="A losing trade: TSLA $300 put, down $370.40, tagged FOMO. This mistake cost about $463" loading=lazy decoding=async></div></div>
+    </div>
+    <div class="row flip">
+      <div>
+        <h3>See each habit as a dollar amount</h3>
+        <p>FOMO, revenge, chasing, sizing too big, holding too long. Each one gets its own total for this week, this month and all time, so you know which one to fix first.</p>
+        <ul class="ticks"><li>Your account with and without the mistakes, side by side</li><li>Results by setup, ticker, weekday, time of day and days to expiration</li><li>Profit factor, drawdown and streaks</li></ul>
+      </div>
+      <div class="cut"><div><img src="img/stats.webp" width="723" height="1565" alt="Stats: what each mistake cost. FOMO $576, Chased $330, Revenge $277, Oversized $113, Held too long $78" loading=lazy decoding=async></div></div>
+    </div>
+    <div class="row">
+      <div>
+        <h3>Know a good day from a bad one at a glance</h3>
+        <p>Winning days are <b class="won">green</b>, losing days are <b class="lost">red</b>, and a <b class="leak">pink drop</b> marks a day with a mistake. Tap any day for its trades and your notes.</p>
+        <ul class="ticks"><li>A daily journal: how you felt, your plan and your review</li><li>A red mark on any day you broke one of your own rules</li></ul>
+      </div>
+      <div class="cut"><div><img src="img/calendar.webp" width="723" height="1565" alt="Calendar for December: winning days in green, losing days in red, a pink drop on days with a mistake" loading=lazy decoding=async></div></div>
+    </div>
+    <div class="row flip">
+      <div>
+        <h3>Your own rules, before the next trade</h3>
+        <p>Set the most you will lose in a day and the most trades you will take. Once you hit either, TradeLeak tells you before you log another one.</p>
+      </div>
+      <div class="cut"><div><img src="img/limit.webp" width="723" height="1565" alt="A warning on the main screen: Daily limit reached. You have already opened 4 trades today, your limit is 3" loading=lazy decoding=async></div></div>
     </div>
   </div>
 </section>
 
-<section>
+<section class="tint">
   <div class="wrap">
-    <h2>Built for options traders who trade from their phone</h2>
-    <p class="sub">Especially if you trade short-dated options and know your biggest problem is discipline, not information.</p>
-    <ul class="list">
-      <li><b>Discipline built in:</b> daily loss and trade limits, plan followed or broken, and red flags on the calendar when you break a rule.</li>
-      <li><b>A weekly check-in:</b> your P&amp;L, % clean trades, rule-break days and your biggest leak, every week.</li>
-      <li><b>Setups that pay:</b> see which kinds of trades (breakouts, pullbacks, reversals) actually make you money.</li>
-      <li><b>Private by default:</b> no account, no broker connection. Back up to a file whenever you like.</li>
-    </ul>
+    <h2>One journal for options and stocks</h2>
+    <p class="sub">The habits that cost you money are the same whether you trade contracts or shares, so they are counted together.</p>
+    <div class="two">
+      <div><div class="cut"><div><img src="img/spread.webp" width="723" height="1565" alt="An option spread logged as one trade: SPY 590/585 put credit spread, up $37.40" loading=lazy decoding=async></div></div>
+        <h3>If you trade options</h3>
+        <ul class="ticks"><li>Calls and puts, bought or sold</li><li>Spreads logged as one trade, plus covered calls, rolls and assignments</li><li>See how your 0DTE trades compare with trades a week or a month out</li><li>Import a Robinhood report or any broker&rsquo;s CSV</li></ul>
+      </div>
+      <div><div class="cut"><div><img src="img/shares.webp" width="723" height="1565" alt="A share trade: AAPL, 20 shares bought at $231.40 and sold at $238.10, up $134.00" loading=lazy decoding=async></div></div>
+        <h3>If you trade stocks</h3>
+        <ul class="ticks"><li>Tap +, choose Shares, enter how many and the price</li><li>Sell all at once or in pieces, fractional shares included</li><li>The same mistake tags, calendar, limits and stats as options</li><li>Add share trades by hand for now. File imports read options only.</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="everything">
+  <div class="wrap">
+    <h2>Everything in the app</h2>
+    <p class="sub">Anything without a Plus label is free forever.</p>
+    <dl class="all"><div><dt>Log a trade in about 20 seconds</dt><dd>Ticker, price, how many. Everything else can wait.</dd></div><div><dt>Options of every kind</dt><dd>Calls and puts bought or sold, spreads, covered calls, rolls and assignments.</dd></div><div><dt>Shares</dt><dd>Stock trades sit in the same journal, fractional shares included.</dd></div><div><dt>Partial exits and fees</dt><dd>Sell in pieces. Each sale gets its own profit or loss after fees.</dd></div><div><dt>Your own mistake tags</dt><dd>Six to start with, and you can add more.</dd></div><div><dt>Backup and export</dt><dd>Save a backup file, or open your trades in a spreadsheet.</dd></div><div><dt>Cost of each mistake <i>Plus</i></dt><dd>This week, this month and all time.</dd></div><div><dt>Calendar and daily journal <i>Plus</i></dt><dd>Green and red days, how you felt, your plan and your review.</dd></div><div><dt>Daily limits <i>Plus</i></dt><dd>A maximum loss and a maximum number of trades, with a warning once you hit one.</dd></div><div><dt>Results by setup, ticker and time <i>Plus</i></dt><dd>Also by weekday, days to expiration, and plan followed or broken.</dd></div><div><dt>Broker file import <i>Plus</i></dt><dd>A Robinhood report or any broker&rsquo;s CSV. It reads options for now.</dd></div><div><dt>Weekly check-in <i>Plus</i></dt><dd>Your week&rsquo;s P&amp;L, how many trades were clean, and your biggest leak.</dd></div></dl>
   </div>
 </section>
 
 <section>
   <div class="wrap">
     <h2>Built by an options trader</h2>
-    <p class="sub">I built this journal for my own trading because the tools I tried were built for stocks and futures, cost $30 to $100 a month, and buried the one thing I needed to know: what my mistakes were costing me. Now I am opening it up to other traders.</p>
+    <p class="lead">I trade options from my phone. The journals I tried cost $30 to $100 a month and buried the one thing I needed to know: what my mistakes were costing me. So I built this one. Now I am opening it up to other traders.</p>
   </div>
 </section>
 
-<section id="pricing">
+<section id="pricing" class="tint">
   <div class="wrap">
-    <h2>Pricing</h2>
-    <p class="sub">Start free and keep every trade you log. Upgrade when you want the full picture of what your mistakes cost.</p>
+    <h2>Start free. Pay when you want the full picture.</h2>
+    <p class="sub">Every trade you log on Free is yours to keep, and it is all there if you move to Plus.</p>
     <div class="plans">
       <div class="plan">
         <h3>Free</h3>
         <div class="price">$0 <span>forever</span></div>
-        <ul>
-          <li>Unlimited trades, partial exits and notes</li>
+        <ul class="ticks">
+          <li>Unlimited option and share trades</li>
           <li>Your P&amp;L, win rate and averages</li>
-          <li>Mistake tags and this month's mistake total</li>
-          <li>CSV export, backup and restore</li>
+          <li>Mistake tags and what they cost you in total</li>
+          <li>Backup, restore and spreadsheet export</li>
         </ul>
         <a class="btn ghost" href="#start" data-app>Start free</a>
       </div>
       <div class="plan pro">
         <h3>Plus</h3>
         <div class="price">$19 <span>a month</span></div>
-        <div class="small" style="margin-top:2px">or $159 a year (save 30%)</div>
-        <ul>
+        <p class="small" style="margin:0">or $159 a year, which saves 30%</p>
+        <ul class="ticks">
           <li>Everything in Free</li>
+          <li>The cost of each mistake, by habit</li>
           <li>Calendar with a daily journal</li>
-          <li>Full stats: which habit costs the most, equity curve, profit factor, results by days to expiration</li>
-          <li>Stats by setup</li>
-          <li>Robinhood report and any-broker CSV import</li>
-          <li>Daily loss and trade limits with a warning before you trade</li>
-          <li>Weekly check-in card</li>
+          <li>Full stats by setup, ticker, time and expiration</li>
+          <li>Daily limits with a warning before you trade</li>
+          <li>Robinhood and broker file import for options</li>
+          <li>Weekly check-in</li>
         </ul>
         <a class="btn" href="#start" data-app>Try Plus free for 14 days</a>
-        <p class="small">No card needed for the trial. Ready to keep Plus? <a href="#pricing" data-checkout>Subscribe</a> through Gumroad&rsquo;s secure checkout and cancel any time. Your license key arrives on your receipt and in your Gumroad library. Founding members: the first 50 subscribers pay $9.50 a month or $79.50 a year, locked in for as long as they stay subscribed. Use code <b>FOUNDERS</b> at checkout.</p>
       </div>
     </div>
+    <div class="found">
+      <p><b>The first 50 subscribers pay half:</b> $9.50 a month or $79.50 a year, for as long as they stay subscribed. Use code <code>FOUNDERS</code> at checkout.</p>
+      <a class="btn" href="#pricing" data-checkout>Subscribe</a>
+    </div>
+    <p class="small" style="margin-top:18px;max-width:56em">The trial needs no card. Payment goes through Gumroad&rsquo;s secure checkout, and you can cancel any time. Your license key arrives on your receipt and in your Gumroad library.</p>
   </div>
 </section>
 
 <section>
   <div class="wrap">
     <h2>Questions</h2>
-    <details><summary>Is it free?</summary><p>There is a free plan you can keep forever. Plus is $19 a month or $159 a year, and every new user gets 14 days of Plus free with no card. The first 50 subscribers are founding members and pay $9.50 a month or $79.50 a year for as long as they stay subscribed.</p></details>
+    <details><summary>Is it free?</summary><p>There is a free plan you can keep forever. Plus is $19 a month or $159 a year, and every new user gets 14 days of Plus free with no card. The first 50 subscribers pay $9.50 a month or $79.50 a year for as long as they stay subscribed.</p></details>
+    <details><summary>I only trade stocks. Is it for me?</summary><p>Yes. Share trades get the same mistake tags, costs, calendar, limits and stats as options. You add them with the + button, because file imports read options only for now.</p></details>
+    <details><summary>Does it handle spreads or selling options?</summary><p>Yes. Options you sell, spreads, covered calls, rolls and assignments are all tracked.</p></details>
+    <details><summary>How is the cost of a mistake worked out?</summary><p>TradeLeak takes the average result of your clean trades, the ones with no mistake tag, and compares each tagged trade with it. The gap is the cost. It is an estimate, and it gets steadier as you log more trades.</p></details>
+    <details><summary>Does it connect to my broker?</summary><p>No. Robinhood traders can import Robinhood&rsquo;s own report file, and days already in the journal are skipped. With other brokers, export your trade history as a CSV file and match the columns. Imports bring in options; add plain stock trades with the + button for now.</p></details>
+    <details><summary>iPhone or Android?</summary><p>Both. It runs in your phone&rsquo;s browser, and you can add it to your Home Screen like an app.</p></details>
+    <details><summary>Where is my data stored?</summary><p>On your own phone. Your trades are not uploaded anywhere, so save a backup file now and then. It takes one tap.</p></details>
     <details><summary>How do I cancel?</summary><p>Any time, from the link in your receipt email. You keep Plus until the end of the period you paid for, then the app goes back to Free. Your trades are never deleted.</p></details>
-    <details><summary>Does it connect to my broker?</summary><p>No login needed. Robinhood traders can import Robinhood's own trade report in a few taps, and days you already logged are skipped. Other brokers: export your trade history as CSV and match the columns once. Imports bring in options; add plain stock trades with the + button for now.</p></details>
-    <details><summary>iPhone or Android?</summary><p>Both. It runs in your phone's browser, and you can add it to your Home Screen like an app.</p></details>
-    <details><summary>Does it handle spreads or selling options?</summary><p>Yes. Options you sell, spreads, covered calls, rolls and assignments are all tracked, along with plain stock trades.</p></details>
-    <details><summary>What is TradeLeak, exactly?</summary><p>Journaling software for trades you have already made. You record your own trades and see your own results. TradeLeak does not give investment advice, trade signals or recommendations, does not connect to or place trades with any broker, and makes no promise that you will make money.</p></details>
-    <details><summary>Where is my data stored?</summary><p>On your own phone. Nothing is uploaded, and you can download a backup file at any time.</p></details>
+    <details><summary>Will it tell me what to trade?</summary><p>No. TradeLeak is journaling software for trades you have already made. It gives no investment advice, trade signals or recommendations, does not connect to or place trades with any broker, and makes no promise that you will make money.</p></details>
   </div>
 </section>
 
-<section class="join" id="start">
+<section id="start" class="end tint">
   <div class="wrap">
-    <h2>Start now</h2>
-    <p class="sub">Open TradeLeak in your phone&rsquo;s browser and log your first trade. No account, no card. Add it to your Home Screen so it opens like an app.</p>
-    <a class="btn" href="#start" data-app>Open TradeLeak</a>
+    <img src="img/logo.webp" alt="TradeLeak logo" width="900" height="632" loading="lazy">
+    <h2>Log your first trade today</h2>
+    <p class="lead">Open TradeLeak in your phone&rsquo;s browser. No account and no card. Add it to your Home Screen so it opens like an app.</p>
+    <div class="acts"><a class="btn" href="https://tradeleak.gulfcoastgrowthstudio.workers.dev/" data-app>Open TradeLeak</a></div>
     <p class="small">Questions? Email <a href="mailto:optionsjournalco@gmail.com">optionsjournalco@gmail.com</a>.</p>
   </div>
 </section>
@@ -170,11 +175,11 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 <script>
 // LAUNCH: CHECKOUT_URL is the Gumroad product page; APP_URL is the app on Cloudflare.
 { const CHECKOUT_URL = 'https://optionsjournalco.gumroad.com/l/ifbtg', APP_URL = 'https://tradeleak.gulfcoastgrowthstudio.workers.dev/';
-  document.querySelectorAll('[data-checkout]').forEach(a => { if (/^https:\/\//.test(CHECKOUT_URL)) { a.href = CHECKOUT_URL; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('data-tally'); } });
-  document.querySelectorAll('[data-app]').forEach(a => { if (/^https:\/\//.test(APP_URL)) { a.href = APP_URL; a.removeAttribute('data-tally'); } }); }
+  document.querySelectorAll('[data-checkout]').forEach(a => { if (/^https:\/\//.test(CHECKOUT_URL)) { a.href = CHECKOUT_URL; a.target = '_blank'; a.rel = 'noopener'; } });
+  document.querySelectorAll('[data-app]').forEach(a => { if (/^https:\/\//.test(APP_URL)) a.href = APP_URL; }); }
 </script>
 <div class="wrap">
-  <footer><a href="mistake-cost-calculator.html">Mistake cost calculator</a> · <a href="tradezella-alternative.html">TradeLeak vs TradeZella</a> · <a href="robinhood-options-journal.html">Journal for Robinhood traders</a><br>TradeLeak, from Disciplined Trader Co. Journaling software only, not financial advice. Trading options involves risk of loss.<br>Support: <a href="mailto:optionsjournalco@gmail.com">optionsjournalco@gmail.com</a></footer>
+  <footer><div class="pages"><a href="mistake-cost-calculator.html">Mistake cost calculator</a><a href="tradezella-alternative.html">TradeLeak vs TradeZella</a><a href="robinhood-options-journal.html">Journal for Robinhood traders</a></div>TradeLeak, from Disciplined Trader Co. Journaling software only, not financial advice. Trading stocks and options involves risk of loss.<br>Support: <a href="mailto:optionsjournalco@gmail.com">optionsjournalco@gmail.com</a></footer>
 </div>
 </body>
 </html>
