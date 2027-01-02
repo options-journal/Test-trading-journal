@@ -1,4 +1,4 @@
-/* Same look as the app: dark navy, cyan for the brand and buttons, green = won, red = lost, pink = a mistake. Lime only in the logo. */
+/* Same look as the app: dark navy, cyan for the brand and buttons, green = won, red = lost, pink = a mistake. */
 @font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:400 800;font-stretch:75% 110%;font-display:swap}
 :root{color-scheme:dark;--bg:#020915;--deep:#061a30;--card:#071829;--line:#1d4058;--ink:#eaf7fb;--mut:#a6c1cf;--ac:#04f1f6;--on:#02131c;--up:#2fdd8b;--dn:#ff6152;--pk:#ff63bd}
 *{box-sizing:border-box;min-width:0}
@@ -85,7 +85,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";position:absolute;right:6px;top:12px;font-size:25px;font-weight:400;color:var(--ac)}
 details[open] summary::after{content:"\2013"}
 details p{color:#cfe3ec;padding-right:20px}
-.end{text-align:center}.end img{width:min(330px,70vw);margin:0 auto 26px}.end p{margin-inline:auto}.end .acts{justify-content:center}
+.end{text-align:center}.end img{width:min(230px,56vw);margin:0 auto 26px}.end p{margin-inline:auto}.end .acts{justify-content:center}
 footer{padding:30px 0 50px;color:var(--mut);font-size:15px;border-top:1px solid #0d2a40}
 footer a{color:#cfe3ec}footer .pages{display:flex;flex-wrap:wrap;gap:6px 24px;margin-bottom:12px}
 :focus-visible{outline:3px solid var(--ac);outline-offset:3px;border-radius:6px}
