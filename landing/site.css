@@ -49,6 +49,8 @@ section{border-top:1px solid #0d2a40}
 .row{display:grid;gap:30px;align-items:center}
 .row+.row{margin-top:clamp(64px,9vw,120px)}
 @media(min-width:820px){.row{grid-template-columns:1fr 1fr;gap:72px}.row.flip>:first-child{order:2}}
+.row h3{font-size:clamp(24px,2.7vw,32px);margin-bottom:12px;text-wrap:balance}
+.made{text-align:center;margin:0}
 .cut{margin:0 auto;width:min(390px,100%);border-radius:30px;border:1px solid #2b4d63;padding:8px;background:#0a1420;box-shadow:0 24px 70px rgba(0,0,0,.6)}
 .cut div{overflow:hidden;border-radius:23px;aspect-ratio:1/1.16}
 .cut img{width:100%}
